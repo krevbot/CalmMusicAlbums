@@ -2,6 +2,7 @@ package com.calmapps.calmmusic.data
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -35,7 +36,7 @@ data class SongEntity(
     val localLastModifiedMillis: Long? = null,
     val localFileSizeBytes: Long? = null,
     val genre: String? = null,
-    val genreMetadataVersion: Int = 0,
+    @ColumnInfo(defaultValue = "0") val genreMetadataVersion: Int = 0,
 )
 
 @Entity(
