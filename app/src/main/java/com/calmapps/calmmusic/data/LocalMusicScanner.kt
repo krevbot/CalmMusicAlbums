@@ -22,6 +22,7 @@ data class ScannedLocalAudio(
 )
 
 object LocalMusicScanner {
+    private const val GENRE_METADATA_VERSION = 1
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "mp4", "opus")
 
     /**
@@ -101,6 +102,7 @@ object LocalMusicScanner {
             val existing = candidate.existing
             existing != null &&
                     existing.sourceType == "LOCAL_FILE" &&
+                    existing.genreMetadataVersion >= GENRE_METADATA_VERSION &&
                     existing.localLastModifiedMillis == candidate.lastModified &&
                     existing.localFileSizeBytes == candidate.fileSize
         }
@@ -130,6 +132,7 @@ object LocalMusicScanner {
             val existing = candidate.existing
             if (existing != null &&
                 existing.sourceType == "LOCAL_FILE" &&
+                existing.genreMetadataVersion >= GENRE_METADATA_VERSION &&
                 existing.localLastModifiedMillis == candidate.lastModified &&
                 existing.localFileSizeBytes == candidate.fileSize
             ) {
@@ -213,6 +216,7 @@ object LocalMusicScanner {
             localLastModifiedMillis = lastModified,
             localFileSizeBytes = fileSize,
             genre = meta.genre ?: existing?.genre,
+            genreMetadataVersion = GENRE_METADATA_VERSION,
         )
 
         return ScannedLocalAudio(song, explicitAlbumArtist)
