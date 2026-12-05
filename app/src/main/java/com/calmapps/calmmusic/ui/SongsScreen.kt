@@ -29,6 +29,7 @@ data class SongUiModel(
     val audioUri: String? = null,
     val album: String? = null,
     val albumId: String? = null,
+    val genre: String? = null,
 )
 
 @Composable
