@@ -21,6 +21,8 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
     object Songs : Screen("songs", "Songs", Icons.AutoMirrored.Outlined.QueueMusic)
     object Albums : Screen("albums", "Albums", Icons.Outlined.Album)
     object AlbumDetails : Screen("albumDetails", "Album", Icons.Outlined.Album)
+    object Genres : Screen("genres", "Genres", Icons.Outlined.LibraryMusic)
+    object GenreDetails : Screen("genreDetails", "Genre", Icons.Outlined.Album)
     object ArtistDetails : Screen("artistDetails", "Artist", Icons.Outlined.LibraryMusic)
     object Search : Screen("search", "Search", Icons.Outlined.Search)
 
