@@ -50,6 +50,7 @@ fun CalmMusicTopAppBar(
     onPerformSearchClick: () -> Unit,
     selectedAlbum: AlbumUiModel?,
     selectedArtistName: String?,
+    selectedGenreName: String?,
     selectedPlaylist: PlaylistUiModel?,
     isPlaylistsEditMode: Boolean,
     isPlaylistDetailsEditMode: Boolean,
@@ -163,6 +164,16 @@ fun CalmMusicTopAppBar(
                 currentDestination?.route == Screen.ArtistDetails.route && selectedArtistName != null -> {
                     Text(
                         text = selectedArtistName,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                currentDestination?.route == Screen.GenreDetails.route && selectedGenreName != null -> {
+                    Text(
+                        text = selectedGenreName,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
