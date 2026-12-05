@@ -23,6 +23,7 @@ import com.mudita.mmd.components.text.TextMMD
 
 @Composable
 fun MoreScreen(
+    onNavigateToGenres: () -> Unit,
     onNavigateToDownloads: () -> Unit,
     onNavigateToRadio: () -> Unit, // Add this parameter
     onNavigateToSettings: () -> Unit,
@@ -30,6 +31,12 @@ fun MoreScreen(
     LazyColumnMMD(
         modifier = Modifier.fillMaxSize(),
     ) {
+        item {
+            MoreMenuItem(
+                title = "Genres",
+                onClick = onNavigateToGenres
+            )
+        }
         item {
             MoreMenuItem(
                 title = "Downloads",
