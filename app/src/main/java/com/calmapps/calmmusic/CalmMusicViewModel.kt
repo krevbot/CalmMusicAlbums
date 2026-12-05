@@ -186,6 +186,7 @@ class CalmMusicViewModel(
                     audioUri = entity.audioUri,
                     album = entity.album,
                     albumId = entity.albumId,
+                    genre = entity.genre,
                 )
             }.sortedWith(compareBy({ it.discNumber ?: 1 }, { it.trackNumber ?: 0 }))
         }
@@ -348,6 +349,7 @@ class CalmMusicViewModel(
                     audioUri = entity.audioUri,
                     album = entity.album,
                     albumId = entity.albumId,
+                    genre = entity.genre,
                 )
             }
 
@@ -479,6 +481,7 @@ class CalmMusicViewModel(
             releaseYear = null,
             localLastModifiedMillis = null,
             localFileSizeBytes = null,
+            genre = genre,
         )
 
     fun startPlaybackFromQueue(
@@ -1259,6 +1262,7 @@ class CalmMusicViewModel(
                     audioUri = entity.audioUri,
                     album = entity.album,
                     albumId = entity.albumId,
+                    genre = entity.genre,
                 )
             }
 
@@ -1378,6 +1382,7 @@ class CalmMusicViewModel(
                     audioUri = entity.audioUri,
                     album = entity.album,
                     albumId = entity.albumId,
+                    genre = entity.genre,
                 )
             }
             val albumIdToYear: Map<String, Int?> = allSongs
@@ -1438,7 +1443,10 @@ class CalmMusicViewModel(
                             audioUri = entity.audioUri,
                             album = entity.album,
                             albumId = entity.albumId,
+                            genre = entity.genre,
+                    genre = entity.genre,
                     albumId = entity.albumId,
+                    genre = entity.genre,
                         )
                     }
 
