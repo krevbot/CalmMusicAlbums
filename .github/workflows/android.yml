@@ -24,10 +24,12 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Install Android SDK platform
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          log-accepted-android-sdk-licenses: false
+
 
       - name: Run unit tests and assemble debug APK
         run: |
