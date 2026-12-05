@@ -1,0 +1,67 @@
+package com.calmapps.calmmusic.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+class AlbumShuffleQueueTest {
+
+    @Test
+    fun shufflesAlbumGroupsButPreservesDiscAndTrackOrder() {
+        val songs = listOf(
+            song("a2", "Album A", "album-a", disc = 1, track = 2),
+            song("b1", "Album B", "album-b", disc = 1, track = 1),
+            song("a1", "Album A", "album-a", disc = 1, track = 1),
+            song("a3", "Album A", "album-a", disc = 2, track = 1),
+            song("b2", "Album B", "album-b", disc = 1, track = 2),
+        )
+
+        val queue = buildAlbumShuffleQueue(songs, Random(42))
+        val albumA = queue.filter { it.albumId == "album-a" }.map { it.id }
+        val albumB = queue.filter { it.albumId == "album-b" }.map { it.id }
+
+        assertEquals(listOf("a1", "a2", "a3"), albumA)
+        assertEquals(listOf("b1", "b2"), albumB)
+        assertEquals(songs.map { it.id }.toSet(), queue.map { it.id }.toSet())
+        assertEquals(songs.size, queue.size)
+
+        val albumAIndices = queue.mapIndexedNotNull { index, item ->
+            index.takeIf { item.albumId == "album-a" }
+        }
+        val albumBIndices = queue.mapIndexedNotNull { index, item ->
+            index.takeIf { item.albumId == "album-b" }
+        }
+        assertTrue(albumAIndices.last() - albumAIndices.first() == albumA.size - 1)
+        assertTrue(albumBIndices.last() - albumBIndices.first() == albumB.size - 1)
+    }
+
+    @Test
+    fun keepsSongsWithoutAlbumMetadataAsIndividualQueueItems() {
+        val songs = listOf(
+            song("single-1", null, null, disc = null, track = null),
+            song("single-2", null, null, disc = null, track = null),
+        )
+
+        val queue = buildAlbumShuffleQueue(songs, Random(7))
+
+        assertEquals(2, queue.size)
+        assertEquals(setOf("single-1", "single-2"), queue.map { it.id }.toSet())
+    }
+
+    private fun song(
+        id: String,
+        album: String?,
+        albumId: String?,
+        disc: Int?,
+        track: Int?,
+    ) = SongUiModel(
+        id = id,
+        title = id,
+        artist = "Test Artist",
+        album = album,
+        albumId = albumId,
+        discNumber = disc,
+        trackNumber = track,
+    )
+}
