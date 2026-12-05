@@ -37,6 +37,29 @@ class AlbumShuffleQueueTest {
     }
 
     @Test
+    fun genreSelectionIncludesWholeAlbumsWhenOneTrackHasTheGenre() {
+        val songs = listOf(
+            song("post-1", "The Earth Is Not a Cold Dead Place", "post-rock", 1, 1)
+                .copy(genre = "Post-Rock"),
+            song("post-2", "The Earth Is Not a Cold Dead Place", "post-rock", 1, 2),
+            song("jazz-1", "Black Focus", "jazz", 1, 1).copy(genre = "Jazz"),
+        )
+
+        val selected = songsForGenre(songs, "post-rock")
+
+        assertEquals(listOf("post-1", "post-2"), selected.map { it.id })
+        assertEquals(1, albumCountForGenre(songs, "Post-Rock"))
+    }
+
+    @Test
+    fun splitsMultipleGenreLabelsWithoutSplittingCompoundNames() {
+        assertEquals(
+            listOf("Post-Rock", "Rock & Roll", "Jazz"),
+            splitGenreLabels("Post-Rock; Rock & Roll | Jazz"),
+        )
+    }
+
+    @Test
     fun keepsSongsWithoutAlbumMetadataAsIndividualQueueItems() {
         val songs = listOf(
             song("single-1", null, null, disc = null, track = null),
