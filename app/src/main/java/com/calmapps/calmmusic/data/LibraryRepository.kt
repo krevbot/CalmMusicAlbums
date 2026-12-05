@@ -245,6 +245,7 @@ class LibraryRepository(
                     sourceType = entity.sourceType,
                     audioUri = entity.audioUri,
                     album = entity.album,
+                    albumId = entity.albumId,
                 )
             }
             val albumIdToYear: Map<String, Int?> = allSongs
