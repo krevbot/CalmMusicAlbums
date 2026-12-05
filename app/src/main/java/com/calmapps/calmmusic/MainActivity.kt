@@ -1014,6 +1014,7 @@ fun CalmMusic(app: CalmMusic) {
                         onPerformSearchClick = { performSearch() },
                         selectedAlbum = selectedAlbum,
                         selectedArtistName = selectedArtist,
+                        selectedGenreName = selectedGenre,
                         selectedPlaylist = selectedPlaylist,
                         isPlaylistsEditMode = isPlaylistsEditMode,
                         isPlaylistDetailsEditMode = isPlaylistDetailsEditMode,
