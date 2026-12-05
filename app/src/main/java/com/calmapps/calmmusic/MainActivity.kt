@@ -82,6 +82,12 @@ import com.calmapps.calmmusic.data.StreamingProvider
 import com.calmapps.calmmusic.overlay.SystemOverlayService
 import com.calmapps.calmmusic.ui.AlbumDetailsScreen
 import com.calmapps.calmmusic.ui.AlbumUiModel
+import com.calmapps.calmmusic.ui.GenreDetailsScreen
+import com.calmapps.calmmusic.ui.GenreUiModel
+import com.calmapps.calmmusic.ui.GenresScreen
+import com.calmapps.calmmusic.ui.albumCountForGenre
+import com.calmapps.calmmusic.ui.songsForGenre
+import com.calmapps.calmmusic.ui.splitGenreLabels
 import com.calmapps.calmmusic.ui.AlbumsScreen
 import com.calmapps.calmmusic.ui.ArtistDetailsScreen
 import com.calmapps.calmmusic.ui.ArtistsScreen
@@ -305,6 +311,21 @@ fun CalmMusic(app: CalmMusic) {
         librarySongs.map { it.id }.toSet()
     }
 
+    val libraryGenres = remember(librarySongs) {
+        librarySongs
+            .flatMap { song -> splitGenreLabels(song.genre) }
+            .distinctBy { it.lowercase() }
+            .sortedBy { it.lowercase() }
+            .map { genre ->
+                val genreSongs = songsForGenre(librarySongs, genre)
+                GenreUiModel(
+                    name = genre,
+                    albumCount = albumCountForGenre(librarySongs, genre),
+                    songCount = genreSongs.size,
+                )
+            }
+    }
+
     val libraryAlbums by viewModel.libraryAlbums.collectAsState()
     val libraryArtists by viewModel.libraryArtists.collectAsState()
     val libraryPlaylistsState by playlistsViewModel.playlists.collectAsState()
@@ -333,6 +354,7 @@ fun CalmMusic(app: CalmMusic) {
 
     var selectedArtist by remember { mutableStateOf<String?>(null) }
     var selectedArtistId by remember { mutableStateOf<String?>(null) }
+    var selectedGenre by remember { mutableStateOf<String?>(null) }
 
     val playbackQueue = playbackState.playbackQueue
     val currentSongId = playbackState.currentSongId
@@ -1279,6 +1301,11 @@ fun CalmMusic(app: CalmMusic) {
 
                 composable(Screen.More.route) {
                     MoreScreen(
+                        onNavigateToGenres = {
+                            navController.navigate(Screen.Genres.route) {
+                                launchSingleTop = true
+                            }
+                        },
                         onNavigateToDownloads = {
                             navController.navigate(Screen.Downloads.route) {
                                 launchSingleTop = true
@@ -1296,6 +1323,60 @@ fun CalmMusic(app: CalmMusic) {
                             }
                         },
                     )
+                }
+
+                composable(Screen.Genres.route) {
+                    GenresScreen(
+                        genres = libraryGenres,
+                        isLoading = isLoadingSongs,
+                        isSyncInProgress = isLibrarySyncInProgress,
+                        onGenreClick = { genre ->
+                            selectedGenre = genre.name
+                            navController.navigate(Screen.GenreDetails.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+
+                composable(Screen.GenreDetails.route) {
+                    val genreName = selectedGenre
+                    val genreSongs = remember(genreName, librarySongs) {
+                        genreName?.let { songsForGenre(librarySongs, it) }.orEmpty()
+                    }
+                    val genreAlbumIds = remember(genreSongs) {
+                        genreSongs.mapNotNull { it.albumId }.toSet()
+                    }
+                    val genreAlbums = remember(genreAlbumIds, genreSongs, libraryAlbums) {
+                        libraryAlbums.filter { album ->
+                            album.id in genreAlbumIds || genreSongs.any { song ->
+                                song.album.equals(album.title, ignoreCase = true) &&
+                                    (album.artist.isNullOrBlank() ||
+                                        song.artist.equals(album.artist, ignoreCase = true))
+                            }
+                        }
+                    }
+
+                    if (genreName == null) {
+                        TextMMD(text = "Choose a genre from the Genres list")
+                    } else {
+                        GenreDetailsScreen(
+                            genreName = genreName,
+                            albums = genreAlbums,
+                            onAlbumClick = { album ->
+                                selectedAlbum = album
+                                navController.navigate(Screen.AlbumDetails.route) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onShuffleAlbumsClick = {
+                                val queue = buildAlbumShuffleQueue(genreSongs)
+                                if (queue.isNotEmpty()) {
+                                    startPlaybackFromQueue(queue, 0)
+                                }
+                            },
+                        )
+                    }
                 }
 
                 composable(Screen.Radio.route) {
