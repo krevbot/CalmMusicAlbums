@@ -212,6 +212,7 @@ object LocalMusicScanner {
             releaseYear = meta.year ?: existing?.releaseYear,
             localLastModifiedMillis = lastModified,
             localFileSizeBytes = fileSize,
+            genre = meta.genre ?: existing?.genre,
         )
 
         return ScannedLocalAudio(song, explicitAlbumArtist)
@@ -226,6 +227,7 @@ object LocalMusicScanner {
         val trackNumber: Int?,
         val durationMillis: Long?,
         val year: Int?,
+        val genre: String?,
     )
 
     private fun extractMetadata(context: Context, uri: Uri): LocalMetadata {
@@ -242,6 +244,7 @@ object LocalMusicScanner {
             val trackStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)
             val durationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
             val yearStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR)
+            val rawGenre = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE)
 
             LocalMetadata(
                 title = rawTitle.normalizeTagString(),
@@ -252,9 +255,10 @@ object LocalMusicScanner {
                 trackNumber = trackStr?.substringBefore('/')?.trim()?.toIntOrNull(),
                 durationMillis = durationStr?.toLongOrNull(),
                 year = yearStr?.take(4)?.trim()?.toIntOrNull(),
+                genre = rawGenre.normalizeTagString(),
             )
         } catch (_: Exception) {
-            LocalMetadata(null, null, null, null, null, null, null, null)
+            LocalMetadata(null, null, null, null, null, null, null, null, null)
         } finally {
             try {
                 retriever.release()
@@ -262,7 +266,7 @@ object LocalMusicScanner {
             }
         }
 
-        if (meta.albumArtist.isNullOrBlank()) {
+        if (meta.albumArtist.isNullOrBlank() || meta.genre.isNullOrBlank()) {
             val tempFile = copyUriToTempFile(context, uri)
             if (tempFile != null) {
                 try {
@@ -282,6 +286,9 @@ object LocalMusicScanner {
                         }
                         if (meta.album.isNullOrBlank()) {
                             meta = meta.copy(album = tag.getFirst(FieldKey.ALBUM).normalizeTagString())
+                        }
+                        if (meta.genre.isNullOrBlank()) {
+                            meta = meta.copy(genre = tag.getFirst(FieldKey.GENRE).normalizeTagString())
                         }
                     }
                 } catch (_: Exception) {
