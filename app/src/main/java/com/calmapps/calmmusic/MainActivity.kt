@@ -100,6 +100,7 @@ import com.calmapps.calmmusic.ui.SearchScreen
 import com.calmapps.calmmusic.ui.SettingsScreen
 import com.calmapps.calmmusic.ui.SongUiModel
 import com.calmapps.calmmusic.ui.SongsScreen
+import com.calmapps.calmmusic.ui.buildAlbumShuffleQueue
 import com.mudita.mmd.ThemeMMD
 import com.mudita.mmd.components.bottom_sheet.ModalBottomSheetMMD
 import com.mudita.mmd.components.bottom_sheet.SheetStateMMD
@@ -1187,6 +1188,12 @@ fun CalmMusic(app: CalmMusic) {
                             selectedAlbum = album
                             navController.navigate(Screen.AlbumDetails.route) {
                                 launchSingleTop = true
+                            }
+                        },
+                        onShuffleAlbumsClick = {
+                            val albumShuffleQueue = buildAlbumShuffleQueue(librarySongs)
+                            if (albumShuffleQueue.isNotEmpty()) {
+                                startPlaybackFromQueue(albumShuffleQueue, 0)
                             }
                         },
                     )
