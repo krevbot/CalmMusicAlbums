@@ -1,6 +1,9 @@
 package com.calmapps.calmmusic.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Shuffle
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mudita.mmd.components.buttons.FloatingActionButtonMMD
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.lazy.LazyColumnMMD
 import com.mudita.mmd.components.text.TextMMD
@@ -43,6 +47,7 @@ fun AlbumsScreen(
     onOpenStreamingSettingsClick: () -> Unit,
     onOpenLocalSettingsClick: () -> Unit,
     onAlbumClick: (AlbumUiModel) -> Unit = {},
+    onShuffleAlbumsClick: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -97,17 +102,31 @@ fun AlbumsScreen(
             }
 
             else -> {
-                val lastAlbumId = albums.lastOrNull()?.id
-                LazyColumnMMD(contentPadding = PaddingValues(16.dp)) {
-                    items(
-                        items = albums,
-                        key = { it.id },
-                    ) { album ->
-                        val isLast = album.id == lastAlbumId
-                        AlbumItem(
-                            album = album,
-                            onClick = { onAlbumClick(album) },
-                            showDivider = !isLast,
+                Box(modifier = Modifier.fillMaxSize()) {
+                    val lastAlbumId = albums.lastOrNull()?.id
+                    LazyColumnMMD(contentPadding = PaddingValues(16.dp)) {
+                        items(
+                            items = albums,
+                            key = { it.id },
+                        ) { album ->
+                            val isLast = album.id == lastAlbumId
+                            AlbumItem(
+                                album = album,
+                                onClick = { onAlbumClick(album) },
+                                showDivider = !isLast,
+                            )
+                        }
+                    }
+
+                    FloatingActionButtonMMD(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(16.dp),
+                        onClick = onShuffleAlbumsClick,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Shuffle,
+                            contentDescription = "Shuffle albums",
                         )
                     }
                 }
