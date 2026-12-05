@@ -51,6 +51,7 @@ abstract class CalmMusicDatabase : RoomDatabase() {
         private val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE songs ADD COLUMN genre TEXT")
+                db.execSQL("ALTER TABLE songs ADD COLUMN genreMetadataVersion INTEGER NOT NULL DEFAULT 0")
             }
         }
 
