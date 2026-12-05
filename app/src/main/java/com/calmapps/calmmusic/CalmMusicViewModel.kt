@@ -1444,9 +1444,6 @@ class CalmMusicViewModel(
                             album = entity.album,
                             albumId = entity.albumId,
                             genre = entity.genre,
-                    genre = entity.genre,
-                    albumId = entity.albumId,
-                    genre = entity.genre,
                         )
                     }
 
