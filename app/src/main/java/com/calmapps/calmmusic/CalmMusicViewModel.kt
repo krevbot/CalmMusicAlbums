@@ -24,7 +24,9 @@ import com.calmapps.calmmusic.data.NowPlayingSnapshot
 import com.calmapps.calmmusic.data.NowPlayingStorage
 import com.calmapps.calmmusic.data.NowPlayingRepeatModeKeys
 import com.calmapps.calmmusic.data.SongEntity
+import com.calmapps.calmmusic.playback.LOCAL_PLAYBACK_WINDOW_SIZE
 import com.calmapps.calmmusic.playback.PlaybackCoordinator
+import com.calmapps.calmmusic.playback.localPlaybackWindowEndIndex
 import com.calmapps.calmmusic.ui.AlbumUiModel
 import com.calmapps.calmmusic.ui.ArtistUiModel
 import com.calmapps.calmmusic.ui.PlaylistUiModel
@@ -547,26 +549,18 @@ class CalmMusicViewModel(
             val controller = localController
             if (controller != null && playbackCoordinator.localMediaItemsForQueue.isNotEmpty()) {
 
-                // IMPORTANT: Segmented Playback Logic
-                // We identify the contiguous segment of local media (LOCAL_FILE or
-                // YOUTUBE_DOWNLOAD) starting from startIndex. This prevents the
-                // player from auto-advancing into "gaps" where a streaming
-                // YouTube song should be.
-                var segmentEndIndex = startIndex
-                while (segmentEndIndex < queue.size &&
-                    (queue[segmentEndIndex].sourceType == "LOCAL_FILE" ||
-                            queue[segmentEndIndex].sourceType == "YOUTUBE_DOWNLOAD")
-                ) {
-                    segmentEndIndex++
-                }
-
-                // Construct the MediaItem list for ONLY this segment
-                val segmentMediaItems = (startIndex until segmentEndIndex).mapNotNull { globalIndex ->
-                    val localIndex = playbackCoordinator.localIndexByGlobal?.get(globalIndex)
-                    if (localIndex != null && localIndex != -1) {
-                        playbackCoordinator.localMediaItemsForQueue.getOrNull(localIndex)
-                    } else null
-                }
+                // Keep local playback segmented by source, but only submit a
+                // small window to Media3. The playback monitor advances the
+                // full app queue and submits the next window at its boundary.
+                val windowEndIndex = localPlaybackWindowEndIndex(
+                    queue = queue,
+                    startIndex = startIndex,
+                    maxTracks = LOCAL_PLAYBACK_WINDOW_SIZE,
+                )
+                val segmentMediaItems = playbackCoordinator.buildLocalMediaItems(
+                    globalStartIndex = startIndex,
+                    globalEndIndexExclusive = windowEndIndex,
+                )
 
                 if (segmentMediaItems.isNotEmpty()) {
                     controller.setMediaItems(
