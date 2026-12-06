@@ -547,7 +547,7 @@ class CalmMusicViewModel(
             app.mediaPlayerController.setRepeatMode(repeat)
         } else if (song.sourceType == "LOCAL_FILE" || song.sourceType == "YOUTUBE_DOWNLOAD") {
             val controller = localController
-            if (controller != null && playbackCoordinator.localMediaItemsForQueue.isNotEmpty()) {
+            if (controller != null && playbackCoordinator.localPlaybackSubqueue.isNotEmpty()) {
 
                 // Keep local playback segmented by source, but only submit a
                 // small window to Media3. The playback monitor advances the
