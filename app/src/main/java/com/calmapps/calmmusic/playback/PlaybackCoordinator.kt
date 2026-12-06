@@ -4,11 +4,36 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.calmapps.calmmusic.ui.SongUiModel
 
+/** Maximum number of local tracks submitted to Media3 at one time. */
+const val LOCAL_PLAYBACK_WINDOW_SIZE = 25
+
+/**
+ * Finds the exclusive end of the contiguous local-playback window beginning
+ * at [startIndex]. It never crosses into a YouTube/Apple Music queue segment.
+ */
+fun localPlaybackWindowEndIndex(
+    queue: List<SongUiModel>,
+    startIndex: Int,
+    maxTracks: Int = LOCAL_PLAYBACK_WINDOW_SIZE,
+): Int {
+    if (startIndex !in queue.indices || maxTracks <= 0) return startIndex
+
+    var endIndex = startIndex
+    while (
+        endIndex < queue.size &&
+        endIndex - startIndex < maxTracks &&
+        (queue[endIndex].sourceType == "LOCAL_FILE" ||
+            queue[endIndex].sourceType == "YOUTUBE_DOWNLOAD")
+    ) {
+        endIndex++
+    }
+    return endIndex
+}
+
 /**
  * Encapsulates per-source playback subqueues and index maps for the current
- * playback queue. This is extracted from MainActivity/CalmMusic to reduce the
- * amount of playback bookkeeping state inside the composable while preserving
- * existing behavior.
+ * playback queue. Media3 items are created lazily for a small local window,
+ * rather than eagerly allocating one item for every track in a large library.
  */
 class PlaybackCoordinator {
 
@@ -27,24 +52,25 @@ class PlaybackCoordinator {
     var appleCatalogIdsForQueue: List<String> = emptyList()
         private set
 
-    var localMediaItemsForQueue: List<MediaItem> = emptyList()
-        private set
-
     var appleQueueInitialized: Boolean = false
     var localQueueInitialized: Boolean = false
 
+    private var indexedQueue: List<SongUiModel>? = null
+
     /**
-     * Rebuilds the per-source subqueues and index maps given the full playback
-     * queue. Logic is copied from the original CalmMusic implementation.
+     * Rebuilds per-source subqueues and index maps only when the queue object
+     * changes. Normal next/previous-track transitions reuse the same queue.
      */
     fun rebuildPlaybackSubqueues(queue: List<SongUiModel>) {
+        if (indexedQueue === queue) return
+        indexedQueue = queue
+
         if (queue.isEmpty()) {
             applePlaybackSubqueue = emptyList()
             localPlaybackSubqueue = emptyList()
             appleIndexByGlobal = null
             localIndexByGlobal = null
             appleCatalogIdsForQueue = emptyList()
-            localMediaItemsForQueue = emptyList()
             appleQueueInitialized = false
             localQueueInitialized = false
             return
@@ -67,8 +93,7 @@ class PlaybackCoordinator {
                 }
 
                 "LOCAL_FILE", "YOUTUBE_DOWNLOAD" -> {
-                    val uri = song.audioUri
-                    if (!uri.isNullOrBlank()) {
+                    if (!song.audioUri.isNullOrBlank()) {
                         localMap[globalIndex] = localCounter
                         localList += song
                         localCounter++
@@ -83,7 +108,30 @@ class PlaybackCoordinator {
         localIndexByGlobal = localMap
         appleCatalogIdsForQueue = appleList.map { it.audioUri ?: it.id }
 
-        localMediaItemsForQueue = localList.map { song ->
+        appleQueueInitialized = false
+        localQueueInitialized = false
+    }
+
+    /**
+     * Builds only the Media3 items in the requested global queue range.
+     * This keeps a library-wide album shuffle from submitting hundreds or
+     * thousands of media items before the first track can start.
+     */
+    fun buildLocalMediaItems(
+        globalStartIndex: Int,
+        globalEndIndexExclusive: Int,
+    ): List<MediaItem> {
+        val indexMap = localIndexByGlobal ?: return emptyList()
+        if (globalStartIndex < 0 || globalEndIndexExclusive <= globalStartIndex) {
+            return emptyList()
+        }
+
+        return (globalStartIndex until globalEndIndexExclusive).mapNotNull { globalIndex ->
+            val localIndex = indexMap.getOrNull(globalIndex) ?: -1
+            if (localIndex < 0) return@mapNotNull null
+
+            val song = localPlaybackSubqueue.getOrNull(localIndex) ?: return@mapNotNull null
+            val uri = song.audioUri?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val metadata = MediaMetadata.Builder()
                 .setTitle(song.title)
                 .setArtist(song.artist)
@@ -92,12 +140,9 @@ class PlaybackCoordinator {
 
             MediaItem.Builder()
                 .setMediaId(song.id)
-                .setUri(song.audioUri)
+                .setUri(uri)
                 .setMediaMetadata(metadata)
                 .build()
         }
-
-        appleQueueInitialized = false
-        localQueueInitialized = false
     }
 }
