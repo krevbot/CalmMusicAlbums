@@ -25,6 +25,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -78,6 +79,10 @@ fun NowPlayingScreen(
     isInLibrary: Boolean = false,
     sourceType: String? = null,
     streamResolverLabel: String? = null,
+    canSkipToPreviousAlbum: Boolean = false,
+    canSkipToNextAlbum: Boolean = false,
+    onPreviousAlbumClick: () -> Unit = {},
+    onNextAlbumClick: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -270,7 +275,30 @@ fun NowPlayingScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = onPreviousAlbumClick,
+                enabled = canSkipToPreviousAlbum,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Previous album", fontSize = 13.sp, maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = onNextAlbumClick,
+                enabled = canSkipToNextAlbum,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Next album", fontSize = 13.sp, maxLines = 1)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
 
         // Bottom row for secondary actions (e.g. shuffle, repeat, add to playlist / library)
         Row(
