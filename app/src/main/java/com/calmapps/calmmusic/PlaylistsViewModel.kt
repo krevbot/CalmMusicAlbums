@@ -8,7 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.calmapps.calmmusic.data.CalmMusicDatabase
 import com.calmapps.calmmusic.data.PlaylistManager
 import com.calmapps.calmmusic.data.PlaylistTrackEntity
-import com.calmapps.calmmusic.data.SongEntity
+import com.calmapps.calmmusic.data.toPlaylistSongEntity
 import com.calmapps.calmmusic.ui.PlaylistUiModel
 import com.calmapps.calmmusic.ui.SongUiModel
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +90,8 @@ class PlaylistsViewModel(
                     sourceType = entity.sourceType,
                     audioUri = entity.audioUri,
                     album = entity.album,
+                    albumId = entity.albumId,
+                    genre = entity.genre,
                 )
             }
         }
@@ -206,21 +208,7 @@ class PlaylistsViewModel(
 
             // Optionally add a single song to the playlist (used when creating from Now Playing).
             params.songToAdd?.let { songToAdd ->
-                val songEntity = SongEntity(
-                    id = songToAdd.id,
-                    title = songToAdd.title,
-                    artist = songToAdd.artist,
-                    album = null,
-                    albumId = null,
-                    discNumber = null,
-                    trackNumber = songToAdd.trackNumber,
-                    durationMillis = songToAdd.durationMillis,
-                    sourceType = songToAdd.sourceType,
-                    audioUri = songToAdd.audioUri ?: songToAdd.id,
-                    artistId = null,
-                    releaseYear = null,
-                )
-                songDao.insertIfMissing(songEntity)
+                songDao.insertIfMissing(songToAdd.toPlaylistSongEntity())
                 val existing = playlistDao.getSongsForPlaylist(playlistId)
                 val position = existing.size
                 val track = PlaylistTrackEntity(
