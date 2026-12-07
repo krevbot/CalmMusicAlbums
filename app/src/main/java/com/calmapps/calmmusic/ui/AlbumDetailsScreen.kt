@@ -35,6 +35,7 @@ fun AlbumDetailsScreen(
     album: AlbumUiModel?,
     viewModel: CalmMusicViewModel,
     onPlaySongClick: (SongUiModel, List<SongUiModel>) -> Unit,
+    onAddToPlaylistClick: (SongUiModel) -> Unit,
     onShuffleClick: (List<SongUiModel>) -> Unit,
     librarySongIds: Set<String> = emptySet(),
 ) {
@@ -136,6 +137,7 @@ fun AlbumDetailsScreen(
                                 onClick = {
                                     onPlaySongClick(song, songs)
                                 },
+                                onAddToPlaylist = { onAddToPlaylistClick(song) },
                                 showDivider = song != displaySongs.lastOrNull(),
                                 showTrackNumber = true,
                                 isInLibrary = librarySongIds.contains(song.id),
