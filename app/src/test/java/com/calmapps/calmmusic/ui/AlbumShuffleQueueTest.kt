@@ -72,6 +72,50 @@ class AlbumShuffleQueueTest {
         assertEquals(setOf("single-1", "single-2"), queue.map { it.id }.toSet())
     }
 
+    @Test
+    fun nextAlbumStartsAtTheFirstTrackOfTheNextAlbum() {
+        val queue = listOf(
+            song("a1", "Album A", "album-a", 1, 1),
+            song("a2", "Album A", "album-a", 1, 2),
+            song("a3", "Album A", "album-a", 1, 3),
+            song("b1", "Album B", "album-b", 1, 1),
+            song("b2", "Album B", "album-b", 1, 2),
+        )
+
+        assertEquals(
+            3,
+            findAdjacentAlbumStartIndex(queue, 1, AlbumNavigationDirection.NEXT),
+        )
+    }
+
+    @Test
+    fun previousAlbumStartsAtTheFirstTrackOfThePreviousAlbum() {
+        val queue = listOf(
+            song("a1", "Album A", "album-a", 1, 1),
+            song("a2", "Album A", "album-a", 1, 2),
+            song("a3", "Album A", "album-a", 1, 3),
+            song("b1", "Album B", "album-b", 1, 1),
+            song("b2", "Album B", "album-b", 1, 2),
+        )
+
+        assertEquals(
+            0,
+            findAdjacentAlbumStartIndex(queue, 4, AlbumNavigationDirection.PREVIOUS),
+        )
+    }
+
+    @Test
+    fun albumNavigationReturnsNullWhenThereIsNoAdjacentAlbum() {
+        val queue = listOf(
+            song("a1", "Album A", "album-a", 1, 1),
+            song("a2", "Album A", "album-a", 1, 2),
+        )
+
+        assertEquals(null, findAdjacentAlbumStartIndex(queue, 0, AlbumNavigationDirection.PREVIOUS))
+        assertEquals(null, findAdjacentAlbumStartIndex(queue, 1, AlbumNavigationDirection.NEXT))
+        assertEquals(null, findAdjacentAlbumStartIndex(queue, 5, AlbumNavigationDirection.NEXT))
+    }
+
     private fun song(
         id: String,
         album: String?,
