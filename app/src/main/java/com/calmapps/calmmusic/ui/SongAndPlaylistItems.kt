@@ -103,7 +103,7 @@ fun SongItem(
     }
 
     var showMenu by remember(song.id) { mutableStateOf(false) }
-    val songActionsSheetState = rememberModalBottomSheetMMD(skipPartiallyExpanded = true)
+    val songActionsSheetState = rememberModalBottomSheetMMDState(skipPartiallyExpanded = true)
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Column(
