@@ -142,6 +142,10 @@ class LastFmScrobbler(
         _status.value = "Disconnected"
     }
 
+    fun retryPendingScrobbles() {
+        scope.launch { flushPendingScrobbles() }
+    }
+
     fun onTrackChanged(title: String?, artist: String?, album: String?) {
         accountElapsedTime()
         queueEligibleCurrentTrack()
@@ -221,6 +225,9 @@ class LastFmScrobbler(
     }
 
     private fun queueEligibleCurrentTrack() {
+        if (!settings.getLastFmScrobblingEnabledSync() ||
+            !settings.isLastFmConnectedSync()
+        ) return
         val payload = synchronized(stateLock) {
             val current = activeTrack ?: return
             if (current.scrobbleQueued || current.startedAtUnixSeconds == null) return
@@ -242,16 +249,15 @@ class LastFmScrobbler(
     }
 
     private fun sendNowPlayingIfNeeded() {
+        if (!settings.getLastFmScrobblingEnabledSync() ||
+            !settings.isLastFmConnectedSync()
+        ) return
         val track = synchronized(stateLock) {
             val current = activeTrack ?: return
             if (!isPlaying || current.nowPlayingSent || current.startedAtUnixSeconds == null) return
             current.nowPlayingSent = true
             current
         }
-        if (!settings.getLastFmScrobblingEnabledSync() ||
-            !settings.isLastFmConnectedSync()
-        ) return
-
         scope.launch {
             try {
                 val params = mutableMapOf(
