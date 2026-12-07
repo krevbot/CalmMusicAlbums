@@ -7,6 +7,14 @@ import org.junit.Test
 class LastFmScrobbleRulesTest {
 
     @Test
+    fun authorizationUrlUsesQueryParameters() {
+        assertEquals(
+            "https://www.last.fm/api/auth/?api_key=test-key&token=test-token",
+            buildLastFmAuthorizationUrl("test-key", "test-token"),
+        )
+    }
+
+    @Test
     fun tracksThirtySecondsOrShorterAreNotScrobbled() {
         assertNull(lastFmScrobbleThresholdMs(0L))
         assertNull(lastFmScrobbleThresholdMs(30_000L))
