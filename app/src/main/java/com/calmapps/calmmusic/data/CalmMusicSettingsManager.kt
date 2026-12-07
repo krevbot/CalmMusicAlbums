@@ -76,6 +76,7 @@ class CalmMusicSettingsManager(context: Context) {
         if (credentialsChanged) {
             _lastFmConnected.value = false
             _lastFmUsername.value = ""
+            _lastFmAuthorizationPending.value = false
             _lastFmScrobblingEnabled.value = false
         }
     }
