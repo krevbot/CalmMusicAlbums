@@ -65,9 +65,29 @@ fun SettingsScreen(
     localScanSkippedUnchanged: Int?,
     localScanIndexedNewOrUpdated: Int?,
     localScanDeletedMissing: Int?,
+    lastFmApiKey: String,
+    lastFmApiSecret: String,
+    lastFmUsername: String,
+    lastFmConnected: Boolean,
+    lastFmAuthorizationPending: Boolean,
+    lastFmScrobblingEnabled: Boolean,
+    lastFmStatus: String,
+    onSaveLastFmCredentials: (String, String) -> Unit,
+    onBeginLastFmAuthorizationClick: () -> Unit,
+    onCompleteLastFmAuthorizationClick: () -> Unit,
+    onLastFmScrobblingEnabledChange: (Boolean) -> Unit,
+    onDisconnectLastFmClick: () -> Unit,
+    onOpenLastFmApiAccountClick: () -> Unit,
 ) {
-    // 0 = General, 1 = Streaming, 2 = Local
-    val tabOptions = listOf("General", "Streaming", "Local")
+
+    // 0 = General, 1 = Streaming, 2 = Local, 3 = Last.fm
+    val tabOptions = listOf("General", "Streaming", "Local", "Last.fm")
+    var apiKeyDraft by androidx.compose.runtime.remember(lastFmApiKey) {
+        androidx.compose.runtime.mutableStateOf(lastFmApiKey)
+    }
+    var apiSecretDraft by androidx.compose.runtime.remember(lastFmApiSecret) {
+        androidx.compose.runtime.mutableStateOf(lastFmApiSecret)
+    }
 
     Column(
         modifier = Modifier
@@ -563,6 +583,154 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        } else if (selectedTab == 3) {
+            LazyColumnMMD(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 16.dp, top = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.Top,
+            ) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 16.dp),
+                    ) {
+                        TextMMD(
+                            text = "Last.fm scrobbling",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        TextMMD(
+                            text = "Send the music you play in CalmMusic Albums to your Last.fm listening history. CalmMusic uses the song and artist metadata from your library and never asks for your Last.fm password.",
+                            fontSize = 14.sp,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TextMMD(
+                            text = "A track is scrobbled after at least half its length or four minutes of listening, whichever comes first. Tracks must be longer than 30 seconds.",
+                            fontSize = 13.sp,
+                        )
+                        HorizontalDividerMMD(
+                            thickness = 1.dp,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        )
+                        TextMMD(
+                            text = "Last.fm API credentials",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TextMMD(
+                            text = "Enter the API key and shared secret from your Last.fm developer account. They are stored privately on this device and sent directly to Last.fm.",
+                            fontSize = 13.sp,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButtonMMD(
+                            onClick = onOpenLastFmApiAccountClick,
+                        ) {
+                            TextMMD(text = "Open Last.fm developer account", fontSize = 14.sp)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        androidx.compose.material3.OutlinedTextField(
+                            value = apiKeyDraft,
+                            onValueChange = { apiKeyDraft = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { androidx.compose.material3.Text("API key") },
+                            singleLine = true,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        androidx.compose.material3.OutlinedTextField(
+                            value = apiSecretDraft,
+                            onValueChange = { apiSecretDraft = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { androidx.compose.material3.Text("Shared secret") },
+                            singleLine = true,
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        ButtonMMD(
+                            onClick = { onSaveLastFmCredentials(apiKeyDraft.trim(), apiSecretDraft.trim()) },
+                            enabled = apiKeyDraft.isNotBlank() && apiSecretDraft.isNotBlank(),
+                        ) {
+                            TextMMD(text = "Save API credentials")
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDividerMMD(
+                            thickness = 1.dp,
+                            modifier = Modifier.padding(bottom = 12.dp),
+                        )
+                        TextMMD(
+                            text = lastFmStatus,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        if (lastFmConnected) {
+                            TextMMD(
+                                text = "Connected account: $lastFmUsername",
+                                fontSize = 14.sp,
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onLastFmScrobblingEnabledChange(!lastFmScrobblingEnabled) }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                    TextMMD(
+                                        text = "Enable scrobbling",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    TextMMD(
+                                        text = "Submit eligible tracks and update Last.fm Now Playing.",
+                                        fontSize = 13.sp,
+                                    )
+                                }
+                                SwitchMMD(
+                                    checked = lastFmScrobblingEnabled,
+                                    onCheckedChange = onLastFmScrobblingEnabledChange,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButtonMMD(onClick = onDisconnectLastFmClick) {
+                                TextMMD(text = "Disconnect Last.fm")
+                            }
+                        } else {
+                            TextMMD(
+                                text = "Connect using Last.fm's external authorization page. No password is entered in CalmMusic.",
+                                fontSize = 13.sp,
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            ButtonMMD(
+                                onClick = onBeginLastFmAuthorizationClick,
+                                enabled = lastFmApiKey.isNotBlank() && lastFmApiSecret.isNotBlank(),
+                            ) {
+                                TextMMD(text = "Connect Last.fm")
+                            }
+                            if (lastFmAuthorizationPending) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedButtonMMD(
+                                    onClick = onCompleteLastFmAuthorizationClick,
+                                ) {
+                                    TextMMD(text = "I've approved access")
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+                        TextMMD(
+                            text = "API access note: Last.fm allows existing API keys to keep scrobbling without Pro. Creating a new API key has required Last.fm Pro since December 1, 2026; once a key is created, its scrobbling methods remain available even if that subscription ends.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
