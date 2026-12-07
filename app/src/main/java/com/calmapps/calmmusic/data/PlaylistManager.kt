@@ -28,21 +28,7 @@ class PlaylistManager(
         song: SongUiModel,
         playlistId: String,
     ): AddSongResult {
-        val entity = SongEntity(
-            id = song.id,
-            title = song.title,
-            artist = song.artist,
-            album = null,
-            albumId = null,
-            discNumber = null,
-            trackNumber = song.trackNumber,
-            durationMillis = song.durationMillis,
-            sourceType = song.sourceType,
-            audioUri = song.audioUri ?: song.id,
-            artistId = null,
-            releaseYear = null,
-        )
-        songDao.insertIfMissing(entity)
+        songDao.insertIfMissing(song.toPlaylistSongEntity())
 
         val existing = playlistDao.getSongsForPlaylist(playlistId)
         val existsAlready = existing.any { it.id == song.id }
@@ -69,3 +55,22 @@ class PlaylistManager(
         }
     }
 }
+
+
+/**
+ * Build a playlist-backed song row without dropping the library associations.
+ * insertIfMissing keeps existing, richer library metadata untouched.
+ */
+internal fun SongUiModel.toPlaylistSongEntity(): SongEntity = SongEntity(
+    id = id,
+    title = title,
+    artist = artist,
+    album = album,
+    albumId = albumId,
+    discNumber = discNumber,
+    trackNumber = trackNumber,
+    durationMillis = durationMillis,
+    sourceType = sourceType,
+    audioUri = audioUri ?: id,
+    genre = genre,
+)
