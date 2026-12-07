@@ -14,12 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.LibraryAddCheck
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,12 +32,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mudita.mmd.components.bottom_sheet.ModalBottomSheetMMD
+import com.mudita.mmd.components.bottom_sheet.rememberModalBottomSheetMMDState
 import com.mudita.mmd.components.checkbox.CheckboxMMD
-import com.mudita.mmd.components.menus.DropdownMenuItemMMD
-import com.mudita.mmd.components.menus.DropdownMenuMMD
 import com.mudita.mmd.components.text.TextMMD
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SongItem(
     song: SongUiModel,
@@ -105,136 +104,161 @@ fun SongItem(
 
     var showMenu by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = { showMenu = true }
-            )
-            .padding(bottom = 8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    var showMenu by remember(song.id) { mutableStateOf(false) }
+    val songActionsSheetState = rememberModalBottomSheetMMD(skipPartiallyExpanded = true)
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { showMenu = true }
+                )
+                .padding(bottom = 8.dp),
         ) {
-            if (isCurrentlyPlaying) {
-                Icon(
-                    imageVector = Icons.Outlined.Headphones,
-                    contentDescription = "Now playing",
-                    modifier = Modifier
-                        .size(24.dp)
-                        .padding(start = 4.dp),
-                )
-            } else if (song.trackNumber != null && showTrackNumber) {
-                TextMMD(
-                    text = song.trackNumber.toString(),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.width(28.dp),
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextMMD(
-                    text = song.title,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (!isLocal) {
-                        Icon(
-                            imageVector = Icons.Outlined.Cloud,
-                            contentDescription = "Streaming source",
-                            modifier = Modifier
-                                .size(16.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-
-                    if (!isLocal && isInLibrary) {
-                        Icon(
-                            imageVector = Icons.Outlined.LibraryAddCheck,
-                            contentDescription = "In Library",
-                            modifier = Modifier.size(16.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-
+                if (isCurrentlyPlaying) {
+                    Icon(
+                        imageVector = Icons.Outlined.Headphones,
+                        contentDescription = "Now playing",
+                        modifier = Modifier
+                            .size(24.dp)
+                            .padding(start = 4.dp),
+                    )
+                } else if (song.trackNumber != null && showTrackNumber) {
                     TextMMD(
-                        text = subtitle,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Normal,
+                        text = song.trackNumber.toString(),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.width(28.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                ) {
+                    TextMMD(
+                        text = song.title,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-            }
+                    Spacer(modifier = Modifier.height(4.dp))
 
-            if (showMenu) {
-                Box(modifier = Modifier.wrapContentSize()) {
-                    Icon(
-                        imageVector = Icons.Outlined.Clear,
-                        contentDescription = "Close menu",
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clickable { showMenu = false }
-                    )
-
-                    DropdownMenuMMD(
-                        expanded = true,
-                        onDismissRequest = { showMenu = false }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DropdownMenuItemMMD(
-                            text = { TextMMD(text = "Add to playlist") },
-                            onClick = {
-                                showMenu = false
-                                onAddToPlaylist()
-                            }
+                        if (!isLocal) {
+                            Icon(
+                                imageVector = Icons.Outlined.Cloud,
+                                contentDescription = "Streaming source",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+
+                        if (!isLocal && isInLibrary) {
+                            Icon(
+                                imageVector = Icons.Outlined.LibraryAddCheck,
+                                contentDescription = "In Library",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+
+                        TextMMD(
+                            text = subtitle,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-
-                        if (isDownloaded || isLocal) {
-                            DashedDivider(thickness = 1.dp)
-                            DropdownMenuItemMMD(
-                                text = { TextMMD(text = "Delete") },
-                                onClick = {
-                                    showMenu = false
-                                    onDelete()
-                                }
-                            )
-                        }
-
-                        if (isInLibrary && !isLocal && !isDownloaded) {
-                            DashedDivider(thickness = 1.dp)
-                            DropdownMenuItemMMD(
-                                text = { TextMMD(text = "Remove from library") },
-                                onClick = {
-                                    showMenu = false
-                                    onRemoveFromLibrary()
-                                }
-                            )
-                        }
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (showDivider) {
+                DashedDivider(thickness = 1.dp)
+            }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        if (showMenu) {
+            ModalBottomSheetMMD(
+                onDismissRequest = { showMenu = false },
+                sheetState = songActionsSheetState,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                ) {
+                    TextMMD(
+                        text = song.title,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
 
-        if (showDivider) {
-            DashedDivider(thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showMenu = false
+                                onAddToPlaylist()
+                            }
+                            .padding(vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextMMD(text = "Add to playlist", fontSize = 20.sp)
+                    }
+
+                    if (isDownloaded || isLocal) {
+                        DashedDivider(thickness = 1.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showMenu = false
+                                    onDelete()
+                                }
+                                .padding(vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextMMD(text = "Delete", fontSize = 20.sp)
+                        }
+                    }
+
+                    if (isInLibrary && !isLocal && !isDownloaded) {
+                        DashedDivider(thickness = 1.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showMenu = false
+                                    onRemoveFromLibrary()
+                                }
+                                .padding(vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextMMD(text = "Remove from library", fontSize = 20.sp)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
         }
     }
 }
