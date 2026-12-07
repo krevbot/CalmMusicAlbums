@@ -136,6 +136,8 @@ class PlaylistsViewModel(
                     sourceType = entity.sourceType,
                     audioUri = entity.audioUri,
                     album = entity.album,
+                    albumId = entity.albumId,
+                    genre = entity.genre,
                 )
             }
 
