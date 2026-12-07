@@ -86,6 +86,8 @@ import com.calmapps.calmmusic.ui.GenreDetailsScreen
 import com.calmapps.calmmusic.ui.GenreUiModel
 import com.calmapps.calmmusic.ui.GenresScreen
 import com.calmapps.calmmusic.ui.albumCountForGenre
+import com.calmapps.calmmusic.ui.AlbumNavigationDirection
+import com.calmapps.calmmusic.ui.findAdjacentAlbumStartIndex
 import com.calmapps.calmmusic.ui.songsForGenre
 import com.calmapps.calmmusic.ui.splitGenreLabels
 import com.calmapps.calmmusic.ui.AlbumsScreen
@@ -1615,6 +1617,26 @@ fun CalmMusic(app: CalmMusic) {
                 },
                 onSeekForwardClick = {
                     viewModel.playNextInQueue(localMediaController)
+                },
+                canSkipToPreviousAlbum = playbackState.playbackQueueIndex?.let { index ->
+                    findAdjacentAlbumStartIndex(
+                        playbackState.playbackQueue,
+                        index,
+                        AlbumNavigationDirection.PREVIOUS,
+                    ) != null
+                } ?: false,
+                canSkipToNextAlbum = playbackState.playbackQueueIndex?.let { index ->
+                    findAdjacentAlbumStartIndex(
+                        playbackState.playbackQueue,
+                        index,
+                        AlbumNavigationDirection.NEXT,
+                    ) != null
+                } ?: false,
+                onPreviousAlbumClick = {
+                    viewModel.playPreviousAlbum(localMediaController)
+                },
+                onNextAlbumClick = {
+                    viewModel.playNextAlbum(localMediaController)
                 },
                 onShuffleClick = {
                     viewModel.toggleShuffleMode(localMediaController)
