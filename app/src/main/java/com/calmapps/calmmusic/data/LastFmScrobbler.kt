@@ -24,6 +24,9 @@ import java.security.MessageDigest
 private const val LAST_FM_ENDPOINT = "https://ws.audioscrobbler.com/2.0/"
 private const val LAST_FM_AUTH_URL = "https://www.last.fm/api/auth/"
 
+internal fun buildLastFmAuthorizationUrl(apiKey: String, token: String): String =
+    "$LAST_FM_AUTH_URL?api_key=$apiKey&token=$token"
+
 /**
  * Last.fm's documented threshold: tracks must be longer than 30 seconds and
  * must have been played for half their duration or four minutes, whichever
@@ -114,7 +117,7 @@ class LastFmScrobbler(
                 ?: throw IllegalStateException("Last.fm did not return an authorization token")
             settings.saveLastFmPendingToken(token)
             _status.value = "Approve CalmMusic Albums in the browser, then return here."
-            LAST_FM_AUTH_URL + "api_key=$apiKey&token=$token"
+            buildLastFmAuthorizationUrl(apiKey, token)
         } catch (error: Exception) {
             _status.value = error.message ?: "Could not start Last.fm authorization."
             throw error
