@@ -31,6 +31,7 @@ fun SearchScreen(
     selectedTab: Int,
     onSelectedTabChange: (Int) -> Unit,
     onPlaySongClick: (SongUiModel) -> Unit,
+    onAddToPlaylistClick: (SongUiModel) -> Unit,
     onAlbumClick: (AlbumUiModel) -> Unit,
     librarySongIds: Set<String> = emptySet(),
 ) {
@@ -106,6 +107,7 @@ fun SearchScreen(
                                         song = song,
                                         isCurrentlyPlaying = false,
                                         onClick = { onPlaySongClick(song) },
+                                        onAddToPlaylist = { onAddToPlaylistClick(song) },
                                         showDivider = song != songs.lastOrNull(),
                                         isInLibrary = librarySongIds.contains(song.id),
                                     )
@@ -154,6 +156,7 @@ fun SearchScreen(
                                         song = song,
                                         isCurrentlyPlaying = false,
                                         onClick = { onPlaySongClick(song) },
+                                        onAddToPlaylist = { onAddToPlaylistClick(song) },
                                         showDivider = song != localSongs.lastOrNull(),
                                         isInLibrary = true,
                                     )
