@@ -1533,6 +1533,7 @@ fun CalmMusic(app: CalmMusic) {
                         },
                         onLastFmScrobblingEnabledChange = { enabled ->
                             settingsManager.setLastFmScrobblingEnabled(enabled)
+                            if (enabled) app.lastFmScrobbler.onScrobblingEnabled()
                         },
                         onDisconnectLastFmClick = {
                             app.lastFmScrobbler.disconnect()
