@@ -186,10 +186,18 @@ fun CalmMusic(app: CalmMusic) {
     val searchScope = rememberCoroutineScope()
     val playlistScope = rememberCoroutineScope()
     val libraryScope = rememberCoroutineScope()
+    val lastFmScope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
     val snackbarHostState = remember { SnackbarHostStateMMD() }
 
     val settingsManager = app.settingsManager
+    val lastFmApiKey by settingsManager.lastFmApiKey.collectAsState()
+    val lastFmApiSecret by settingsManager.lastFmApiSecret.collectAsState()
+    val lastFmUsername by settingsManager.lastFmUsername.collectAsState()
+    val lastFmConnected by settingsManager.lastFmConnected.collectAsState()
+    val lastFmAuthorizationPending by settingsManager.lastFmAuthorizationPending.collectAsState()
+    val lastFmScrobblingEnabled by settingsManager.lastFmScrobblingEnabled.collectAsState()
+    val lastFmStatus by app.lastFmScrobbler.status.collectAsState()
 
     val viewModel: CalmMusicViewModel = viewModel(factory = CalmMusicViewModel.factory(app))
     val playbackState by viewModel.playbackState.collectAsState()
@@ -1492,6 +1500,51 @@ fun CalmMusic(app: CalmMusic) {
                         localScanSkippedUnchanged = localScanSkippedUnchanged,
                         localScanIndexedNewOrUpdated = localScanIndexedNewOrUpdated,
                         localScanDeletedMissing = localScanDeletedMissing,
+                        lastFmApiKey = lastFmApiKey,
+                        lastFmApiSecret = lastFmApiSecret,
+                        lastFmUsername = lastFmUsername,
+                        lastFmConnected = lastFmConnected,
+                        lastFmAuthorizationPending = lastFmAuthorizationPending,
+                        lastFmScrobblingEnabled = lastFmScrobblingEnabled,
+                        lastFmStatus = lastFmStatus,
+                        onSaveLastFmCredentials = { key, secret ->
+                            settingsManager.saveLastFmApiCredentials(key, secret)
+                        },
+                        onBeginLastFmAuthorizationClick = {
+                            lastFmScope.launch {
+                                try {
+                                    val authorizationUrl = app.lastFmScrobbler.beginAuthorization()
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, authorizationUrl.toUri())
+                                    )
+                                } catch (error: Exception) {
+                                    Log.w("CalmMusic", "Could not begin Last.fm authorization", error)
+                                }
+                            }
+                        },
+                        onCompleteLastFmAuthorizationClick = {
+                            lastFmScope.launch {
+                                try {
+                                    app.lastFmScrobbler.completeAuthorization()
+                                } catch (error: Exception) {
+                                    Log.w("CalmMusic", "Could not complete Last.fm authorization", error)
+                                }
+                            }
+                        },
+                        onLastFmScrobblingEnabledChange = { enabled ->
+                            settingsManager.setLastFmScrobblingEnabled(enabled)
+                        },
+                        onDisconnectLastFmClick = {
+                            app.lastFmScrobbler.disconnect()
+                        },
+                        onOpenLastFmApiAccountClick = {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    "https://www.last.fm/api/account/create".toUri(),
+                                )
+                            )
+                        },
                     )
                 }
             }
