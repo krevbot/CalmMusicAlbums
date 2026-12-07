@@ -1265,6 +1265,7 @@ fun CalmMusic(app: CalmMusic) {
                                 }
                             }
                         },
+                        onAddToPlaylistClick = onAddToPlaylist,
                         onAlbumClick = { album: AlbumUiModel ->
                             selectedAlbum = album
                             navController.navigate(Screen.AlbumDetails.route) {
@@ -1286,6 +1287,7 @@ fun CalmMusic(app: CalmMusic) {
                         onShuffleClick = { songs ->
                             startShuffledPlaybackFromQueue(songs)
                         },
+                        onAddToPlaylistClick = onAddToPlaylist,
                         librarySongIds = librarySongIds,
                     )
                 }
@@ -1298,6 +1300,7 @@ fun CalmMusic(app: CalmMusic) {
                             val startIndex = if (index >= 0) index else 0
                             startPlaybackFromQueue(songs, startIndex)
                         },
+                        onAddToPlaylistClick = onAddToPlaylist,
                         onAlbumClick = { album ->
                             selectedAlbum = album
                             navController.navigate(Screen.AlbumDetails.route) { launchSingleTop = true }
