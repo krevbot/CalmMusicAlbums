@@ -107,13 +107,18 @@ class LastFmScrobbler(
      * open in the device's external browser.
      */
     suspend fun beginAuthorization(): String = withContext(Dispatchers.IO) {
-        val apiKey = requireCredentials()
-        val tokenResponse = callApi("auth.getToken", emptyMap())
-        val token = tokenResponse.optString("token").takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("Last.fm did not return an authorization token")
-        settings.saveLastFmPendingToken(token)
-        _status.value = "Approve CalmMusic Albums in the browser, then return here."
-        LAST_FM_AUTH_URL + "api_key=$apiKey&token=$token"
+        try {
+            val apiKey = requireCredentials()
+            val tokenResponse = callApi("auth.getToken", emptyMap())
+            val token = tokenResponse.optString("token").takeIf { it.isNotBlank() }
+                ?: throw IllegalStateException("Last.fm did not return an authorization token")
+            settings.saveLastFmPendingToken(token)
+            _status.value = "Approve CalmMusic Albums in the browser, then return here."
+            LAST_FM_AUTH_URL + "api_key=$apiKey&token=$token"
+        } catch (error: Exception) {
+            _status.value = error.message ?: "Could not start Last.fm authorization."
+            throw error
+        }
     }
 
     /**
@@ -121,20 +126,25 @@ class LastFmScrobbler(
      * Call this after the user approves access in the external browser.
      */
     suspend fun completeAuthorization() = withContext(Dispatchers.IO) {
-        requireCredentials()
-        val token = settings.getLastFmPendingTokenSync().takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("Start the Last.fm connection first")
-        val response = callApi("auth.getSession", mapOf("token" to token))
-        val session = response.optJSONObject("session")
-            ?: throw IllegalStateException("Last.fm did not return a user session")
-        val username = session.optString("name").takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("Last.fm did not return a username")
-        val sessionKey = session.optString("key").takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("Last.fm did not return a session key")
-        settings.saveLastFmSession(username, sessionKey)
-        settings.setLastFmScrobblingEnabled(true)
-        _status.value = "Connected as $username. Scrobbling is on."
-        flushPendingScrobbles()
+        try {
+            requireCredentials()
+            val token = settings.getLastFmPendingTokenSync().takeIf { it.isNotBlank() }
+                ?: throw IllegalStateException("Start the Last.fm connection first")
+            val response = callApi("auth.getSession", mapOf("token" to token))
+            val session = response.optJSONObject("session")
+                ?: throw IllegalStateException("Last.fm did not return a user session")
+            val username = session.optString("name").takeIf { it.isNotBlank() }
+                ?: throw IllegalStateException("Last.fm did not return a username")
+            val sessionKey = session.optString("key").takeIf { it.isNotBlank() }
+                ?: throw IllegalStateException("Last.fm did not return a session key")
+            settings.saveLastFmSession(username, sessionKey)
+            settings.setLastFmScrobblingEnabled(true)
+            _status.value = "Connected as $username. Scrobbling is on."
+            flushPendingScrobbles()
+        } catch (error: Exception) {
+            _status.value = error.message ?: "Could not finish Last.fm authorization."
+            throw error
+        }
     }
 
     fun disconnect() {
@@ -144,6 +154,14 @@ class LastFmScrobbler(
 
     fun retryPendingScrobbles() {
         scope.launch { flushPendingScrobbles() }
+    }
+
+    fun onScrobblingEnabled() {
+        synchronized(stateLock) {
+            activeTrack?.nowPlayingSent = false
+        }
+        sendNowPlayingIfNeeded()
+        retryPendingScrobbles()
     }
 
     fun onTrackChanged(title: String?, artist: String?, album: String?) {
@@ -388,14 +406,20 @@ class LastFmScrobbler(
             } catch (_: Exception) {
                 throw IOException("Last.fm returned an unreadable response")
             }
-            if (json.optString("status") != "ok") {
-                val error = json.optJSONObject("error")
-                throw LastFmApiException(
-                    error?.optInt("code", -1) ?: -1,
-                    error?.optString("message") ?: "Last.fm request failed",
-                )
+            val result = json.optJSONObject("lfm") ?: json
+            val errorCode = result.optInt("error", json.optInt("error", 0))
+            val errorMessage = result.optString(
+                "message",
+                json.optString("message", "Last.fm request failed"),
+            )
+            val status = result.optString(
+                "status",
+                result.optJSONObject("@attr")?.optString("status").orEmpty(),
+            )
+            if (errorCode != 0 || status.equals("failed", ignoreCase = true)) {
+                throw LastFmApiException(errorCode, errorMessage)
             }
-            json
+            result
         }
     }
 
