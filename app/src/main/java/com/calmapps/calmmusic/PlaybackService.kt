@@ -22,7 +22,13 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
@@ -33,6 +39,8 @@ import java.util.concurrent.TimeUnit
  */
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var lastFmProgressJob: Job? = null
 
     companion object {
         private const val NOTIFICATION_ID = 1001
@@ -78,6 +86,8 @@ class PlaybackService : MediaSessionService() {
 
         player.setHandleAudioBecomingNoisy(true)
 
+        val lastFmScrobbler = (application as? CalmMusic)?.lastFmScrobbler
+
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 errorCallback?.invoke(error)
@@ -87,11 +97,27 @@ class PlaybackService : MediaSessionService() {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 super.onIsPlayingChanged(isPlaying)
                 (application as? CalmMusic)?.playbackStateManager?.updatePlaybackStatus(isPlaying)
+                lastFmScrobbler?.onPlaybackChanged(isPlaying)
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                super.onPlaybackStateChanged(playbackState)
+                if (playbackState == Player.STATE_READY && player.duration > 0L) {
+                    lastFmScrobbler?.onTrackDurationChanged(player.duration)
+                }
+                if (playbackState == Player.STATE_ENDED) {
+                    lastFmScrobbler?.onPlaybackChanged(false)
+                }
             }
 
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 super.onMediaItemTransition(mediaItem, reason)
                 val meta = mediaItem?.mediaMetadata
+                lastFmScrobbler?.onTrackChanged(
+                    title = meta?.title?.toString(),
+                    artist = meta?.artist?.toString(),
+                    album = meta?.albumTitle?.toString(),
+                )
                 if (meta != null) {
                     val uri = mediaItem.localConfiguration?.uri
                     val inferredSourceType = when (uri?.scheme) {
@@ -109,6 +135,15 @@ class PlaybackService : MediaSessionService() {
                 }
             }
         })
+
+        if (lastFmScrobbler != null) {
+            lastFmProgressJob = serviceScope.launch {
+                while (isActive) {
+                    delay(5_000L)
+                    if (player.isPlaying) lastFmScrobbler.onPlaybackTick()
+                }
+            }
+        }
 
         val sessionActivityIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -214,6 +249,8 @@ class PlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onDestroy() {
+        lastFmProgressJob?.cancel()
+        serviceScope.coroutineContext[Job]?.cancel()
         mediaSession?.run {
             player.release()
             release()
