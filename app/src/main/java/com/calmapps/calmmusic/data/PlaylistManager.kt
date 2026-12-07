@@ -42,7 +42,7 @@ class PlaylistManager(
             artistId = null,
             releaseYear = null,
         )
-        songDao.upsertAll(listOf(entity))
+        songDao.insertIfMissing(entity)
 
         val existing = playlistDao.getSongsForPlaylist(playlistId)
         val existsAlready = existing.any { it.id == song.id }
