@@ -102,8 +102,6 @@ fun SongItem(
         Pair(local, sub)
     }
 
-    var showMenu by remember { mutableStateOf(false) }
-
     var showMenu by remember(song.id) { mutableStateOf(false) }
     val songActionsSheetState = rememberModalBottomSheetMMD(skipPartiallyExpanded = true)
 
