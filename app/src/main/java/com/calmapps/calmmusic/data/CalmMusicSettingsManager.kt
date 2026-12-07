@@ -36,6 +36,9 @@ class CalmMusicSettingsManager(context: Context) {
     private val _lastFmConnected = MutableStateFlow(isLastFmConnectedSync())
     val lastFmConnected: StateFlow<Boolean> = _lastFmConnected.asStateFlow()
 
+    private val _lastFmAuthorizationPending = MutableStateFlow(getLastFmPendingTokenSync().isNotBlank())
+    val lastFmAuthorizationPending: StateFlow<Boolean> = _lastFmAuthorizationPending.asStateFlow()
+
     private val _lastFmScrobblingEnabled = MutableStateFlow(getLastFmScrobblingEnabledSync())
     val lastFmScrobblingEnabled: StateFlow<Boolean> = _lastFmScrobblingEnabled.asStateFlow()
 
@@ -79,6 +82,7 @@ class CalmMusicSettingsManager(context: Context) {
 
     fun saveLastFmPendingToken(token: String) {
         prefs.edit { putString(KEY_LAST_FM_PENDING_TOKEN, token) }
+        _lastFmAuthorizationPending.value = token.isNotBlank()
     }
 
     fun saveLastFmSession(username: String, sessionKey: String) {
@@ -89,6 +93,7 @@ class CalmMusicSettingsManager(context: Context) {
         }
         _lastFmUsername.value = username
         _lastFmConnected.value = sessionKey.isNotBlank()
+        _lastFmAuthorizationPending.value = false
         if (sessionKey.isBlank()) {
             _lastFmScrobblingEnabled.value = false
         }
@@ -103,6 +108,7 @@ class CalmMusicSettingsManager(context: Context) {
         }
         _lastFmUsername.value = ""
         _lastFmConnected.value = false
+        _lastFmAuthorizationPending.value = false
         _lastFmScrobblingEnabled.value = false
     }
 
