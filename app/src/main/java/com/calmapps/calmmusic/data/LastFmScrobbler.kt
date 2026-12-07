@@ -399,12 +399,12 @@ class LastFmScrobbler(
 
         client.newCall(request).execute().use { response ->
             val responseText = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw IOException("Last.fm returned HTTP ${response.code}")
-            }
             val json = try {
                 JSONObject(responseText)
             } catch (_: Exception) {
+                if (!response.isSuccessful) {
+                    throw IOException("Last.fm returned HTTP ${response.code}")
+                }
                 throw IOException("Last.fm returned an unreadable response")
             }
             val result = json.optJSONObject("lfm") ?: json
@@ -419,6 +419,9 @@ class LastFmScrobbler(
             )
             if (errorCode != 0 || status.equals("failed", ignoreCase = true)) {
                 throw LastFmApiException(errorCode, errorMessage)
+            }
+            if (!response.isSuccessful) {
+                throw IOException("Last.fm returned HTTP ${response.code}")
             }
             result
         }
