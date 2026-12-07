@@ -307,6 +307,7 @@ class CalmMusicViewModel(
                     sourceType = "YOUTUBE",
                     audioUri = item.videoId,
                     album = album.title,
+                    albumId = album.id.takeIf { it.isNotBlank() },
                 )
             }
         }
