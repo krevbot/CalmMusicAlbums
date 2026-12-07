@@ -36,7 +36,7 @@ class PlaybackCoordinatorTest {
     }
 
     @Test
-    fun coordinatorBuildsOnlyTheRequestedMediaItems() {
+    fun coordinatorSelectsOnlyTheRequestedLocalSongs() {
         val queue = listOf(
             song("one", "LOCAL_FILE"),
             song("two", "LOCAL_FILE"),
@@ -46,10 +46,10 @@ class PlaybackCoordinatorTest {
         val coordinator = PlaybackCoordinator()
 
         coordinator.rebuildPlaybackSubqueues(queue)
-        val window = coordinator.buildLocalMediaItems(1, 3)
+        val window = coordinator.localSongsInRange(1, 3)
 
         assertEquals(2, window.size)
-        assertEquals(listOf("two", "three"), window.map { it.mediaId })
+        assertEquals(listOf("two", "three"), window.map { it.id })
     }
 
     @Test
@@ -62,11 +62,11 @@ class PlaybackCoordinatorTest {
         val coordinator = PlaybackCoordinator()
 
         coordinator.rebuildPlaybackSubqueues(queue)
-        val window = coordinator.buildLocalMediaItems(0, 3)
+        val window = coordinator.localSongsInRange(0, 3)
 
         assertEquals(2, window.size)
-        assertEquals(listOf("one", "three"), window.map { it.mediaId })
-        assertTrue(window.all { it.localConfiguration?.uri != null })
+        assertEquals(listOf("one", "three"), window.map { it.id })
+        assertTrue(window.all { !it.audioUri.isNullOrBlank() })
     }
 
     private fun song(
