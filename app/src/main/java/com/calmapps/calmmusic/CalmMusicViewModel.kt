@@ -28,6 +28,8 @@ import com.calmapps.calmmusic.playback.LOCAL_PLAYBACK_WINDOW_SIZE
 import com.calmapps.calmmusic.playback.PlaybackCoordinator
 import com.calmapps.calmmusic.playback.localPlaybackWindowEndIndex
 import com.calmapps.calmmusic.ui.AlbumUiModel
+import com.calmapps.calmmusic.ui.AlbumNavigationDirection
+import com.calmapps.calmmusic.ui.findAdjacentAlbumStartIndex
 import com.calmapps.calmmusic.ui.ArtistUiModel
 import com.calmapps.calmmusic.ui.PlaylistUiModel
 import com.calmapps.calmmusic.ui.RepeatMode
@@ -669,6 +671,59 @@ class CalmMusicViewModel(
             currentSongId = prevSong.id,
             nowPlayingSong = prevSong,
             nowPlayingDurationMs = prevSong.durationMillis ?: state.nowPlayingDurationMs,
+            nowPlayingPositionMs = 0L,
+            isPlaybackPlaying = true,
+            isBuffering = shouldShowBuffering,
+        )
+        persistPlaybackSnapshot()
+
+        startPlaybackFromQueue(
+            queue = queue,
+            startIndex = targetIndex,
+            isNewQueue = false,
+            localController = localController,
+        )
+    }
+
+    fun playNextAlbum(localController: MediaController?) {
+        val state = _playbackState.value
+        val currentIndex = state.playbackQueueIndex ?: return
+        val targetIndex = findAdjacentAlbumStartIndex(
+            queue = state.playbackQueue,
+            currentIndex = currentIndex,
+            direction = AlbumNavigationDirection.NEXT,
+        ) ?: return
+        playQueueItemAtIndex(targetIndex, localController)
+    }
+
+    fun playPreviousAlbum(localController: MediaController?) {
+        val state = _playbackState.value
+        val currentIndex = state.playbackQueueIndex ?: return
+        val targetIndex = findAdjacentAlbumStartIndex(
+            queue = state.playbackQueue,
+            currentIndex = currentIndex,
+            direction = AlbumNavigationDirection.PREVIOUS,
+        ) ?: return
+        playQueueItemAtIndex(targetIndex, localController)
+    }
+
+    private fun playQueueItemAtIndex(
+        targetIndex: Int,
+        localController: MediaController?,
+    ) {
+        val state = _playbackState.value
+        val queue = state.playbackQueue
+        if (targetIndex !in queue.indices) return
+
+        val targetSong = queue[targetIndex]
+        val shouldShowBuffering = targetSong.sourceType != "LOCAL_FILE" &&
+            targetSong.sourceType != "YOUTUBE_DOWNLOAD"
+
+        _playbackState.value = state.copy(
+            playbackQueueIndex = targetIndex,
+            currentSongId = targetSong.id,
+            nowPlayingSong = targetSong,
+            nowPlayingDurationMs = targetSong.durationMillis ?: state.nowPlayingDurationMs,
             nowPlayingPositionMs = 0L,
             isPlaybackPlaying = true,
             isBuffering = shouldShowBuffering,
