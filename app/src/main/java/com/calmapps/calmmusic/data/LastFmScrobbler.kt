@@ -321,7 +321,7 @@ class LastFmScrobbler(
                 } catch (error: LastFmApiException) {
                     when (error.code) {
                         9 -> _status.value = "Last.fm session expired. Reconnect your account."
-                        11, 16 -> _status.value = "Last.fm is temporarily unavailable. Scrobbles are queued."
+                        11, 16, 29 -> _status.value = "Last.fm is temporarily unavailable. Scrobbles are queued."
                         else -> {
                             // Invalid submissions are discarded rather than retried forever.
                             pending = pending.drop(1)
@@ -393,6 +393,7 @@ class LastFmScrobbler(
         }.build()
         val request = Request.Builder()
             .url(LAST_FM_ENDPOINT)
+            .header("User-Agent", "CalmMusicAlbums/1.0 (Android)")
             .post(body)
             .build()
 
