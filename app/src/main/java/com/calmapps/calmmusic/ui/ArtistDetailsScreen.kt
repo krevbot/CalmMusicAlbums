@@ -39,6 +39,7 @@ fun ArtistDetailsScreen(
     artistId: String?,
     viewModel: CalmMusicViewModel,
     onPlaySongClick: (SongUiModel, List<SongUiModel>) -> Unit,
+    onAddToPlaylistClick: (SongUiModel) -> Unit,
     onAlbumClick: (AlbumUiModel) -> Unit,
     onShuffleSongsClick: (List<SongUiModel>) -> Unit,
 ) {
@@ -137,6 +138,7 @@ fun ArtistDetailsScreen(
                                         song = song,
                                         isCurrentlyPlaying = song.id == currentSongId,
                                         onClick = { onPlaySongClick(song, songs) },
+                                        onAddToPlaylist = { onAddToPlaylistClick(song) },
                                         showDivider = song != songs.lastOrNull(),
                                     )
                                 }
