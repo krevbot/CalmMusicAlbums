@@ -24,6 +24,52 @@ private fun albumGroupKey(song: SongUiModel): String =
         }
         ?: "single:${song.id}"
 
+enum class AlbumNavigationDirection {
+    PREVIOUS,
+    NEXT,
+}
+
+/**
+ * Finds the first track of the adjacent album run in the active queue.
+ * The previous direction rewinds to the beginning of the preceding album,
+ * even when the current song is partway through that album.
+ */
+fun findAdjacentAlbumStartIndex(
+    queue: List<SongUiModel>,
+    currentIndex: Int,
+    direction: AlbumNavigationDirection,
+): Int? {
+    if (queue.isEmpty() || currentIndex !in queue.indices) return null
+
+    val currentAlbumKey = albumGroupKey(queue[currentIndex])
+
+    return when (direction) {
+        AlbumNavigationDirection.NEXT -> {
+            var index = currentIndex + 1
+            while (index < queue.size && albumGroupKey(queue[index]) == currentAlbumKey) {
+                index++
+            }
+            index.takeIf { it < queue.size }
+        }
+
+        AlbumNavigationDirection.PREVIOUS -> {
+            var index = currentIndex - 1
+            while (index >= 0 && albumGroupKey(queue[index]) == currentAlbumKey) {
+                index--
+            }
+            if (index < 0) {
+                null
+            } else {
+                val previousAlbumKey = albumGroupKey(queue[index])
+                while (index > 0 && albumGroupKey(queue[index - 1]) == previousAlbumKey) {
+                    index--
+                }
+                index
+            }
+        }
+    }
+}
+
 /**
  * Returns every track from each album that has at least one track tagged with
  * the requested genre. This avoids cutting an album short just because only
