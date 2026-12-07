@@ -113,14 +113,14 @@ class PlaybackCoordinator {
     }
 
     /**
-     * Builds only the Media3 items in the requested global queue range.
-     * This keeps a library-wide album shuffle from submitting hundreds or
-     * thousands of media items before the first track can start.
+     * Returns only playable local songs in the requested global queue range.
+     * This selection stays independent of Android/Media3 so it can be tested
+     * by the normal local JVM unit-test runner.
      */
-    fun buildLocalMediaItems(
+    fun localSongsInRange(
         globalStartIndex: Int,
         globalEndIndexExclusive: Int,
-    ): List<MediaItem> {
+    ): List<SongUiModel> {
         val indexMap = localIndexByGlobal ?: return emptyList()
         if (globalStartIndex < 0 || globalEndIndexExclusive <= globalStartIndex) {
             return emptyList()
@@ -129,20 +129,33 @@ class PlaybackCoordinator {
         return (globalStartIndex until globalEndIndexExclusive).mapNotNull { globalIndex ->
             val localIndex = indexMap.getOrNull(globalIndex) ?: -1
             if (localIndex < 0) return@mapNotNull null
-
-            val song = localPlaybackSubqueue.getOrNull(localIndex) ?: return@mapNotNull null
-            val uri = song.audioUri?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val metadata = MediaMetadata.Builder()
-                .setTitle(song.title)
-                .setArtist(song.artist)
-                .setAlbumTitle(song.album)
-                .build()
-
-            MediaItem.Builder()
-                .setMediaId(song.id)
-                .setUri(uri)
-                .setMediaMetadata(metadata)
-                .build()
+            localPlaybackSubqueue.getOrNull(localIndex)
         }
+    }
+
+    /**
+     * Builds only the Media3 items in the requested global queue range.
+     * This keeps a library-wide album shuffle from submitting hundreds or
+     * thousands of media items before the first track can start.
+     */
+    fun buildLocalMediaItems(
+        globalStartIndex: Int,
+        globalEndIndexExclusive: Int,
+    ): List<MediaItem> {
+        return localSongsInRange(globalStartIndex, globalEndIndexExclusive)
+            .mapNotNull { song ->
+                val uri = song.audioUri?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val metadata = MediaMetadata.Builder()
+                    .setTitle(song.title)
+                    .setArtist(song.artist)
+                    .setAlbumTitle(song.album)
+                    .build()
+
+                MediaItem.Builder()
+                    .setMediaId(song.id)
+                    .setUri(uri)
+                    .setMediaMetadata(metadata)
+                    .build()
+            }
     }
 }
