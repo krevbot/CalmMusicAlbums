@@ -93,6 +93,10 @@ interface SongDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(songs: List<SongEntity>)
 
+    // Preserve metadata when a song is already present in the library.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfMissing(song: SongEntity)
+
     @Query("DELETE FROM songs WHERE sourceType = :sourceType")
     suspend fun deleteBySourceType(sourceType: String)
 
