@@ -137,6 +137,7 @@ class PlaybackService : MediaSessionService() {
         })
 
         if (lastFmScrobbler != null) {
+            lastFmScrobbler.retryPendingScrobbles()
             lastFmProgressJob = serviceScope.launch {
                 while (isActive) {
                     delay(5_000L)
