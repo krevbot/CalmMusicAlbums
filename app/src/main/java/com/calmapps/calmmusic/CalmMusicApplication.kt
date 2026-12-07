@@ -17,6 +17,7 @@ import com.apple.android.sdk.authentication.AuthenticationFactory
 import com.apple.android.sdk.authentication.AuthenticationManager
 import com.calmapps.calmmusic.data.CalmMusicSettingsManager
 import com.calmapps.calmmusic.data.NowPlayingStorage
+import com.calmapps.calmmusic.data.LastFmScrobbler
 import com.calmapps.calmmusic.data.PlaybackStateManager
 import com.calmapps.calmmusic.overlay.SystemOverlayService
 import okhttp3.OkHttpClient
@@ -103,6 +104,10 @@ class CalmMusic : Application(), DefaultLifecycleObserver {
 
     val nowPlayingStorage: NowPlayingStorage by lazy {
         NowPlayingStorage(this)
+    }
+
+    val lastFmScrobbler: LastFmScrobbler by lazy {
+        LastFmScrobbler(this, settingsManager)
     }
 
     lateinit var settingsManager: CalmMusicSettingsManager
