@@ -4,6 +4,25 @@ plugins {
     id("com.google.devtools.ksp") version "1.9.20-1.0.13"
 }
 
+val signingStorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+val signingStorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+val signingKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+val signingKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+
+val signingValues = listOf(
+    signingStorePath,
+    signingStorePassword,
+    signingKeyAlias,
+    signingKeyPassword
+)
+val hasAnySigningValue = signingValues.any { !it.isNullOrBlank() }
+val hasCompleteSigningConfig = signingValues.all { !it.isNullOrBlank() }
+
+check(!hasAnySigningValue || hasCompleteSigningConfig) {
+    "Persistent APK signing is only partially configured. Check the ANDROID_KEYSTORE_PATH, " +
+        "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD environment variables."
+}
+
 android {
     namespace = "com.calmapps.calmmusic"
     compileSdk = 35
@@ -21,7 +40,24 @@ android {
         }
     }
 
+    if (hasCompleteSigningConfig) {
+        signingConfigs {
+            create("persistentDebug") {
+                storeFile = file(signingStorePath!!)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            if (hasCompleteSigningConfig) {
+                signingConfig = signingConfigs.getByName("persistentDebug")
+            }
+        }
+
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
