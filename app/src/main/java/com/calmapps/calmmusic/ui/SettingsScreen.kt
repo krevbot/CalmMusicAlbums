@@ -589,11 +589,14 @@ fun SettingsScreen(
                 }
             }
         } else if (selectedTab == 3) {
+            // Keep each logical section as its own item. LazyColumnMMD scrolls between
+            // items, so a single oversized item would prevent the form from scrolling.
             LazyColumnMMD(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(start = 16.dp, top = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.Top,
+                scrollStep = 1,
             ) {
                 item {
                     Column(
@@ -620,6 +623,15 @@ fun SettingsScreen(
                             thickness = 1.dp,
                             modifier = Modifier.padding(vertical = 12.dp),
                         )
+                    }
+                }
+
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 16.dp),
+                    ) {
                         TextMMD(
                             text = "Last.fm API credentials",
                             fontSize = 16.sp,
@@ -637,6 +649,15 @@ fun SettingsScreen(
                             TextMMD(text = "Open Last.fm developer account", fontSize = 14.sp)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 16.dp),
+                    ) {
                         androidx.compose.material3.OutlinedTextField(
                             value = apiKeyDraft,
                             onValueChange = { apiKeyDraft = it },
@@ -645,6 +666,15 @@ fun SettingsScreen(
                             singleLine = true,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 16.dp),
+                    ) {
                         androidx.compose.material3.OutlinedTextField(
                             value = apiSecretDraft,
                             onValueChange = { apiSecretDraft = it },
@@ -654,6 +684,15 @@ fun SettingsScreen(
                             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                         )
                         Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 16.dp),
+                    ) {
                         ButtonMMD(
                             onClick = { onSaveLastFmCredentials(apiKeyDraft.trim(), apiSecretDraft.trim()) },
                             enabled = apiKeyDraft.isNotBlank() && apiSecretDraft.isNotBlank(),
@@ -661,6 +700,15 @@ fun SettingsScreen(
                             TextMMD(text = "Save API credentials")
                         }
                         Spacer(modifier = Modifier.height(16.dp))
+                    }
+                }
+
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 16.dp),
+                    ) {
                         HorizontalDividerMMD(
                             thickness = 1.dp,
                             modifier = Modifier.padding(bottom = 12.dp),
@@ -726,14 +774,17 @@ fun SettingsScreen(
                                 }
                             }
                         }
-
                         Spacer(modifier = Modifier.height(16.dp))
-                        TextMMD(
-                            text = "API access note: Last.fm allows existing API keys to keep scrobbling without Pro. Creating a new API key has required Last.fm Pro since December 1, 2026; once a key is created, its scrobbling methods remain available even if that subscription ends.",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
+                }
+
+                item {
+                    TextMMD(
+                        text = "API access note: Last.fm allows existing API keys to keep scrobbling without Pro. Creating a new API key has required Last.fm Pro since December 1, 2026; once a key is created, its scrobbling methods remain available even if that subscription ends.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 16.dp),
+                    )
                 }
             }
         }
