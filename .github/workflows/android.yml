@@ -32,12 +32,14 @@ jobs:
           log-accepted-android-sdk-licenses: false
 
       - name: Restore persistent debug signing key
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/calm-music-albums.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/calm-music-albums.jks" >> "$GITHUB_ENV"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/calm-music-albums.jks"
+            test -s "$RUNNER_TEMP/calm-music-albums.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/calm-music-albums.jks" >> "$GITHUB_ENV"
+          fi
 
       - name: Run unit tests and assemble debug APK
         env:
