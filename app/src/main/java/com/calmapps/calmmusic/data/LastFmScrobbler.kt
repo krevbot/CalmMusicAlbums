@@ -304,7 +304,7 @@ class LastFmScrobbler(
         if (!settings.isLastFmConnectedSync()) return
 
         queueMutex.withLock {
-            var pending = readPending()
+            var pending: List<PendingScrobble> = readPending()
             while (pending.isNotEmpty()) {
                 try {
                     val first = pending.first()
