@@ -146,24 +146,6 @@ class PlaylistsViewModel(
                     allSelectedAlreadyPresent = true,
                 )
             } else {
-                val songEntities = songsToAdd.map { song ->
-                    SongEntity(
-                        id = song.id,
-                        title = song.title,
-                        artist = song.artist,
-                        album = null,
-                        albumId = null,
-                        discNumber = null,
-                        trackNumber = song.trackNumber,
-                        durationMillis = song.durationMillis,
-                        sourceType = song.sourceType,
-                        audioUri = song.audioUri ?: song.id,
-                        artistId = null,
-                        releaseYear = null,
-                    )
-                }
-                songDao.upsertAll(songEntities)
-
                 val startingPosition = existingEntities.size
                 val tracks = songsToAdd.mapIndexed { index, song ->
                     PlaylistTrackEntity(
@@ -238,7 +220,7 @@ class PlaylistsViewModel(
                     artistId = null,
                     releaseYear = null,
                 )
-                songDao.upsertAll(listOf(songEntity))
+                songDao.insertIfMissing(songEntity)
                 val existing = playlistDao.getSongsForPlaylist(playlistId)
                 val position = existing.size
                 val track = PlaylistTrackEntity(
