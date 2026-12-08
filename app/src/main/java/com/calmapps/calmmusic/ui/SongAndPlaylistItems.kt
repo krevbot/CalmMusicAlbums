@@ -37,6 +37,8 @@ import com.mudita.mmd.components.bottom_sheet.rememberModalBottomSheetMMDState
 import com.mudita.mmd.components.checkbox.CheckboxMMD
 import com.mudita.mmd.components.text.TextMMD
 
+
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SongItem(
@@ -180,6 +182,12 @@ fun SongItem(
                         )
                     }
                 }
+
+                TrackLoveButton(
+                    artist = song.artist,
+                    track = song.title,
+                    modifier = Modifier.size(40.dp),
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))

@@ -20,6 +20,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.Locale
 
 private const val LAST_FM_ENDPOINT = "https://ws.audioscrobbler.com/2.0/"
 private const val LAST_FM_AUTH_URL = "https://www.last.fm/api/auth/"
@@ -37,6 +38,14 @@ fun lastFmScrobbleThresholdMs(durationMs: Long): Long? {
     return minOf(durationMs / 2L, 4 * 60 * 1000L)
 }
 
+/** Stable, case-insensitive key for a Last.fm track identity. */
+fun lastFmTrackKey(artist: String, track: String): String =
+    "${artist.trim().lowercase(Locale.ROOT)}\u001f${track.trim().lowercase(Locale.ROOT)}"
+
+/** Last.fm returns userloved as "1" or "0" in track.getInfo responses. */
+fun isLastFmTrackLovedValue(value: String?): Boolean =
+    value == "1" || value.equals("true", ignoreCase = true)
+
 /**
  * Last.fm integration for Media3 playback.
  *
@@ -52,7 +61,15 @@ class LastFmScrobbler(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val queuePrefs = appContext.getSharedPreferences("lastfm_pending_scrobbles", Context.MODE_PRIVATE)
     private val queueMutex = Mutex()
+    private val trackLoveMutex = Mutex()
+    private val checkedTrackLoveKeys = mutableSetOf<String>()
     private val stateLock = Any()
+
+    private val _lovedTrackStatuses = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val lovedTrackStatuses: StateFlow<Map<String, Boolean>> = _lovedTrackStatuses.asStateFlow()
+
+    private val _trackLoveLoading = MutableStateFlow<Set<String>>(emptySet())
+    val trackLoveLoading: StateFlow<Set<String>> = _trackLoveLoading.asStateFlow()
 
     private val _status = MutableStateFlow(
         if (settings.isLastFmConnectedSync()) {
@@ -142,6 +159,7 @@ class LastFmScrobbler(
                 ?: throw IllegalStateException("Last.fm did not return a session key")
             settings.saveLastFmSession(username, sessionKey)
             settings.setLastFmScrobblingEnabled(true)
+            clearTrackLoveCache()
             _status.value = "Connected as $username. Scrobbling is on."
             flushPendingScrobbles()
         } catch (error: Exception) {
@@ -152,7 +170,125 @@ class LastFmScrobbler(
 
     fun disconnect() {
         settings.clearLastFmSession()
+        clearTrackLoveCache()
         _status.value = "Disconnected"
+    }
+
+    /**
+     * Fetches the current user's loved state from Last.fm. Song rows call this
+     * when they become visible; the in-memory checked set prevents repeat
+     * requests while navigating around the library in the same app session.
+     */
+    suspend fun refreshTrackLoveStatus(artist: String, track: String) {
+        if (!settings.isLastFmConnectedSync()) return
+        val validArtist = artist.trim().takeIf { it.isNotEmpty() } ?: return
+        val validTrack = track.trim().takeIf { it.isNotEmpty() } ?: return
+        val key = lastFmTrackKey(validArtist, validTrack)
+
+        trackLoveMutex.withLock {
+            if (key in checkedTrackLoveKeys) return@withLock
+            setTrackLoveLoading(key, true)
+            try {
+                val loved = fetchTrackLovedStatus(validArtist, validTrack)
+                checkedTrackLoveKeys += key
+                _lovedTrackStatuses.value = _lovedTrackStatuses.value + (key to loved)
+            } catch (error: LastFmApiException) {
+                if (error.code == 9) {
+                    _status.value = "Last.fm session expired. Reconnect your account."
+                }
+            } catch (_: Exception) {
+                // Keep the state unknown so a later visit can retry.
+            } finally {
+                setTrackLoveLoading(key, false)
+            }
+        }
+    }
+
+    /**
+     * Toggles one track only. The new state is applied locally only after
+     * Last.fm confirms the authenticated track.love/track.unlove request.
+     */
+    fun toggleTrackLove(artist: String, track: String) {
+        if (!settings.isLastFmConnectedSync()) return
+        val validArtist = artist.trim().takeIf { it.isNotEmpty() } ?: return
+        val validTrack = track.trim().takeIf { it.isNotEmpty() } ?: return
+        val key = lastFmTrackKey(validArtist, validTrack)
+
+        scope.launch {
+            trackLoveMutex.withLock {
+                setTrackLoveLoading(key, true)
+                try {
+                    val wasLoved = if (key in checkedTrackLoveKeys) {
+                        _lovedTrackStatuses.value[key] ?: false
+                    } else {
+                        fetchTrackLovedStatus(validArtist, validTrack)
+                    }
+                    val shouldLove = !wasLoved
+                    callApi(
+                        method = if (shouldLove) "track.love" else "track.unlove",
+                        parameters = mapOf(
+                            "artist" to validArtist,
+                            "track" to validTrack,
+                        ),
+                        authenticated = true,
+                    )
+                    checkedTrackLoveKeys += key
+                    _lovedTrackStatuses.value = _lovedTrackStatuses.value + (key to shouldLove)
+                    _status.value = connectedStatusMessage()
+                } catch (error: LastFmApiException) {
+                    _status.value = when (error.code) {
+                        9 -> "Last.fm session expired. Reconnect your account."
+                        11, 16, 29 -> "Last.fm is temporarily unavailable. Try again."
+                        else -> "Couldn't update this track's loved status: ${error.message}"
+                    }
+                } catch (error: Exception) {
+                    _status.value = error.message ?: "Couldn't update this track's loved status."
+                } finally {
+                    setTrackLoveLoading(key, false)
+                }
+            }
+        }
+    }
+
+    private suspend fun fetchTrackLovedStatus(artist: String, track: String): Boolean {
+        val username = settings.getLastFmUsernameSync().takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Connect your Last.fm account first.")
+        val response = callApi(
+            method = "track.getInfo",
+            parameters = mapOf(
+                "artist" to artist,
+                "track" to track,
+                "username" to username,
+            ),
+        )
+        val trackInfo = response.optJSONObject("track")
+            ?: throw IOException("Last.fm did not return track details.")
+        val userLoved = trackInfo.optString("userloved").takeIf { it.isNotBlank() }
+            ?: throw IOException("Last.fm did not return this track's loved status.")
+        return isLastFmTrackLovedValue(userLoved)
+    }
+
+    private fun setTrackLoveLoading(key: String, loading: Boolean) {
+        _trackLoveLoading.value = if (loading) {
+            _trackLoveLoading.value + key
+        } else {
+            _trackLoveLoading.value - key
+        }
+    }
+
+    private fun clearTrackLoveCache() {
+        checkedTrackLoveKeys.clear()
+        _lovedTrackStatuses.value = emptyMap()
+        _trackLoveLoading.value = emptySet()
+    }
+
+    private fun connectedStatusMessage(): String {
+        val username = settings.getLastFmUsernameSync()
+        return if (settings.getLastFmScrobblingEnabledSync()) {
+            "Connected as $username. Scrobbling is on."
+        } else {
+            "Connected as $username."
+        }
     }
 
     fun retryPendingScrobbles() {

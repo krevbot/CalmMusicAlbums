@@ -157,6 +157,12 @@ fun NowPlayingScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+
+                TrackLoveButton(
+                    artist = artist,
+                    track = title,
+                    modifier = Modifier.align(Alignment.End).size(44.dp),
+                )
             }
 
             if (isVideo && player != null) {
