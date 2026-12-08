@@ -378,8 +378,8 @@ class CalmMusicViewModel(
                     )
                 }
                 .sortedWith(
-                    compareByDescending<AlbumUiModel> { album ->
-                        album.releaseYear ?: Int.MIN_VALUE
+                    compareBy<AlbumUiModel> { album ->
+                        album.releaseYear ?: Int.MAX_VALUE
                     }.thenBy { album -> album.title },
                 )
 
