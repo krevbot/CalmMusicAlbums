@@ -14,8 +14,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ArtistEntity::class,
         PlaylistEntity::class,
         PlaylistTrackEntity::class,
+        AlbumPlayHistoryEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = false,
 )
 abstract class CalmMusicDatabase : RoomDatabase() {
@@ -24,6 +25,7 @@ abstract class CalmMusicDatabase : RoomDatabase() {
     abstract fun albumDao(): AlbumDao
     abstract fun artistDao(): ArtistDao
     abstract fun playlistDao(): PlaylistDao
+    abstract fun albumPlayHistoryDao(): AlbumPlayHistoryDao
 
     companion object {
         @Volatile
@@ -55,6 +57,17 @@ abstract class CalmMusicDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS album_play_history (" +
+                        "albumId TEXT NOT NULL, " +
+                        "lastPlayedAtMillis INTEGER NOT NULL, " +
+                        "PRIMARY KEY(albumId))"
+                )
+            }
+        }
+
         fun getDatabase(context: Context): CalmMusicDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -62,7 +75,7 @@ abstract class CalmMusicDatabase : RoomDatabase() {
                     CalmMusicDatabase::class.java,
                     "calmmusic.db",
                 )
-                    .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                    .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

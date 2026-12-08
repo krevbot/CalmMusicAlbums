@@ -17,12 +17,14 @@ fun splitGenreLabels(rawGenre: String?): List<String> =
  * Identifies tracks that belong to the same album. The album ID is preferred;
  * album and artist text are used only when a source did not provide an ID.
  */
-private fun albumGroupKey(song: SongUiModel): String =
+fun albumHistoryKey(song: SongUiModel): String? =
     song.albumId?.takeIf { it.isNotBlank() }
         ?: song.album?.takeIf { it.isNotBlank() }?.let { albumName ->
             "fallback:${song.artist.trim().lowercase()}:${albumName.trim().lowercase()}"
         }
-        ?: "single:${song.id}"
+
+private fun albumGroupKey(song: SongUiModel): String =
+    albumHistoryKey(song) ?: "single:${song.id}"
 
 enum class AlbumNavigationDirection {
     PREVIOUS,
@@ -123,4 +125,46 @@ fun buildAlbumShuffleQueue(
         }
         .shuffled(random)
         .flatten()
+}
+
+/**
+ * Builds a queue in listening-history priority order. Never-played albums
+ * come first; previously played albums follow from oldest to newest. Albums
+ * with the same timestamp are shuffled among themselves, while each album's
+ * original disc and track order is preserved. This is deliberately separate
+ * from [buildAlbumShuffleQueue], which remains completely random.
+ */
+fun buildLeastRecentlyPlayedAlbumShuffleQueue(
+    songs: List<SongUiModel>,
+    lastPlayedAtByAlbumId: Map<String, Long>,
+    random: Random = Random.Default,
+): List<SongUiModel> {
+    if (songs.isEmpty()) return emptyList()
+
+    data class AlbumGroup(
+        val historyTimestamp: Long?,
+        val tracks: List<SongUiModel>,
+    )
+
+    val groups = songs
+        .groupBy(::albumGroupKey)
+        .map { (groupKey, albumSongs) ->
+            AlbumGroup(
+                historyTimestamp = lastPlayedAtByAlbumId[groupKey],
+                tracks = albumSongs.sortedWith(
+                    compareBy<SongUiModel> { it.discNumber ?: 1 }
+                        .thenBy { it.trackNumber ?: Int.MAX_VALUE }
+                        .thenBy { it.title.lowercase() },
+                ),
+            )
+        }
+
+    val groupsByTimestamp = groups.groupBy { it.historyTimestamp }
+    val timestampsOldestFirst = groupsByTimestamp.keys.sortedWith(
+        compareBy<Long?> { it ?: Long.MIN_VALUE },
+    )
+
+    return timestampsOldestFirst
+        .flatMap { timestamp -> groupsByTimestamp[timestamp].orEmpty().shuffled(random) }
+        .flatMap { it.tracks }
 }

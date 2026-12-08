@@ -7,6 +7,7 @@ import com.apple.android.sdk.authentication.TokenProvider
 import com.apple.android.music.playback.controller.MediaPlayerController
 import com.apple.android.music.playback.model.MediaItemType
 import com.apple.android.music.playback.model.MediaPlayerException
+import com.apple.android.music.playback.model.PlaybackState
 import com.apple.android.music.playback.model.PlayerQueueItem
 import com.apple.android.music.playback.queue.CatalogPlaybackQueueItemProvider
 
@@ -87,6 +88,7 @@ class AppleMusicPlayer(
     private val controller: MediaPlayerController,
 ) {
     private var currentAppleQueueIndexListener: ((Int?) -> Unit)? = null
+    private var playbackStateListener: ((Boolean) -> Unit)? = null
 
     init {
         controller.addListener(object : MediaPlayerController.Listener {
@@ -111,7 +113,7 @@ class AppleMusicPlayer(
                 previousState: Int,
                 currentState: Int,
             ) {
-                // No-op
+                playbackStateListener?.invoke(currentState == PlaybackState.PLAYING)
             }
 
             override fun onPlaybackError(
@@ -178,6 +180,10 @@ class AppleMusicPlayer(
 
     fun setOnCurrentItemChangedListener(listener: (Int?) -> Unit) {
         currentAppleQueueIndexListener = listener
+    }
+
+    fun setOnPlaybackStateChangedListener(listener: (Boolean) -> Unit) {
+        playbackStateListener = listener
     }
 
     /**

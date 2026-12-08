@@ -109,6 +109,7 @@ import com.calmapps.calmmusic.ui.SettingsScreen
 import com.calmapps.calmmusic.ui.SongUiModel
 import com.calmapps.calmmusic.ui.SongsScreen
 import com.calmapps.calmmusic.ui.buildAlbumShuffleQueue
+import com.calmapps.calmmusic.ui.buildLeastRecentlyPlayedAlbumShuffleQueue
 import com.mudita.mmd.ThemeMMD
 import com.mudita.mmd.components.bottom_sheet.ModalBottomSheetMMD
 import com.mudita.mmd.components.bottom_sheet.SheetStateMMD
@@ -783,6 +784,9 @@ fun CalmMusic(app: CalmMusic) {
         app.appleMusicPlayer.setOnCurrentItemChangedListener { appleQueueIndex ->
             viewModel.updateFromAppleQueueIndex(appleQueueIndex)
         }
+        app.appleMusicPlayer.setOnPlaybackStateChangedListener { isPlaying ->
+            viewModel.updateApplePlaybackState(isPlaying)
+        }
     }
 
     if (shouldShowPermissionsOnboarding) {
@@ -1224,9 +1228,19 @@ fun CalmMusic(app: CalmMusic) {
                             }
                         },
                         onShuffleAlbumsClick = {
+                            // Ordinary Shuffle remains completely random.
                             val albumShuffleQueue = buildAlbumShuffleQueue(librarySongs)
                             if (albumShuffleQueue.isNotEmpty()) {
                                 startPlaybackFromQueue(albumShuffleQueue, 0)
+                            }
+                        },
+                        onShuffleLeastRecentlyPlayedAlbumsClick = {
+                            val history = libraryAlbums.mapNotNull { album ->
+                                album.lastPlayedAtMillis?.let { album.id to it }
+                            }.toMap()
+                            val queue = buildLeastRecentlyPlayedAlbumShuffleQueue(librarySongs, history)
+                            if (queue.isNotEmpty()) {
+                                startPlaybackFromQueue(queue, 0)
                             }
                         },
                     )

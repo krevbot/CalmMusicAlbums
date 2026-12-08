@@ -116,6 +116,33 @@ class AlbumShuffleQueueTest {
         assertEquals(null, findAdjacentAlbumStartIndex(queue, 5, AlbumNavigationDirection.NEXT))
     }
 
+    @Test
+    fun leastRecentlyPlayedShufflePrioritizesNeverPlayedThenOldestAlbums() {
+        val songs = listOf(
+            song("recent-2", "Recent", "recent", 1, 2),
+            song("never-1", "Never", "never", 1, 1),
+            song("old-1", "Old", "old", 1, 1),
+            song("recent-1", "Recent", "recent", 1, 1),
+            song("never-2", "Never", "never", 1, 2),
+        )
+
+        val queue = buildLeastRecentlyPlayedAlbumShuffleQueue(
+            songs = songs,
+            lastPlayedAtByAlbumId = mapOf(
+                "old" to 100L,
+                "recent" to 300L,
+            ),
+            random = Random(42),
+        )
+
+        val albumOrder = queue.map { it.albumId }.distinct()
+        assertEquals(listOf("never", "old", "recent"), albumOrder)
+        assertEquals(listOf("never-1", "never-2"), queue.filter { it.albumId == "never" }.map { it.id })
+        assertEquals(listOf("old-1"), queue.filter { it.albumId == "old" }.map { it.id })
+        assertEquals(listOf("recent-1", "recent-2"), queue.filter { it.albumId == "recent" }.map { it.id })
+        assertEquals(songs.size, queue.size)
+    }
+
     private fun song(
         id: String,
         album: String?,

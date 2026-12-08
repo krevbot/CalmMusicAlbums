@@ -2,6 +2,7 @@ package com.calmapps.calmmusic
 
 import android.app.Application
 import android.net.Uri
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
@@ -15,7 +16,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import com.apple.android.music.playback.model.PlaybackRepeatMode
 import com.calmapps.calmmusic.data.AlbumEntity
+import com.calmapps.calmmusic.data.AlbumPlayHistoryEntity
 import com.calmapps.calmmusic.data.ArtistEntity
+import com.calmapps.calmmusic.data.albumPlayHistoryThresholdMs
 import com.calmapps.calmmusic.data.ArtistWithCounts
 import com.calmapps.calmmusic.data.CalmMusicDatabase
 import com.calmapps.calmmusic.data.CalmMusicSettingsManager
@@ -28,6 +31,7 @@ import com.calmapps.calmmusic.playback.LOCAL_PLAYBACK_WINDOW_SIZE
 import com.calmapps.calmmusic.playback.PlaybackCoordinator
 import com.calmapps.calmmusic.playback.localPlaybackWindowEndIndex
 import com.calmapps.calmmusic.ui.AlbumUiModel
+import com.calmapps.calmmusic.ui.albumHistoryKey
 import com.calmapps.calmmusic.ui.AlbumNavigationDirection
 import com.calmapps.calmmusic.ui.findAdjacentAlbumStartIndex
 import com.calmapps.calmmusic.ui.ArtistUiModel
@@ -60,11 +64,13 @@ class CalmMusicViewModel(
     private val albumDao by lazy { database.albumDao() }
     private val artistDao by lazy { database.artistDao() }
     private val playlistDao by lazy { database.playlistDao() }
+    private val albumPlayHistoryDao by lazy { database.albumPlayHistoryDao() }
     private val libraryRepository: LibraryRepository by lazy { LibraryRepository(app) }
     private val nowPlayingStorage: NowPlayingStorage by lazy { app.nowPlayingStorage }
 
     private val playbackCoordinator = PlaybackCoordinator()
     private var localPlaybackMonitorJob: Job? = null
+    private var albumPlayHistoryJob: Job? = null
 
     private var lastCompletedSongId: String? = null
 
@@ -90,6 +96,89 @@ class CalmMusicViewModel(
 
     private val _playbackState = MutableStateFlow(PlaybackState())
     val playbackState: StateFlow<PlaybackState> = _playbackState
+
+    /**
+     * Tracks real playback time for the current song. A track contributes to
+     * its album's Last Played timestamp only after it passes a meaningful-play
+     * threshold. This is independent of Last.fm connectivity and scrobbling.
+     */
+    private fun startAlbumPlayHistoryTracking() {
+        if (albumPlayHistoryJob?.isActive == true) return
+
+        albumPlayHistoryJob = viewModelScope.launch {
+            var trackedSongId: String? = null
+            var trackedAlbumId: String? = null
+            var playedMillis = 0L
+            var recordedForCurrentTrack = false
+            var lastTickElapsedMillis = SystemClock.elapsedRealtime()
+
+            while (true) {
+                val now = SystemClock.elapsedRealtime()
+                val state = _playbackState.value
+                val song = state.nowPlayingSong
+
+                if (song?.id != trackedSongId) {
+                    trackedSongId = song?.id
+                    trackedAlbumId = song?.let(::albumHistoryKey)
+                    playedMillis = 0L
+                    recordedForCurrentTrack = false
+                    lastTickElapsedMillis = now
+                } else {
+                    val elapsed = (now - lastTickElapsedMillis).coerceIn(0L, 2_000L)
+                    lastTickElapsedMillis = now
+
+                    if (
+                        state.isPlaybackPlaying &&
+                        song != null &&
+                        trackedAlbumId != null &&
+                        !recordedForCurrentTrack
+                    ) {
+                        playedMillis += elapsed
+                        val threshold = albumPlayHistoryThresholdMs(song.durationMillis)
+                        if (threshold != null && playedMillis >= threshold) {
+                            recordedForCurrentTrack = true
+                            recordAlbumPlayed(trackedAlbumId)
+                        }
+                    }
+                }
+
+                kotlinx.coroutines.delay(1_000L)
+            }
+        }
+    }
+
+    private fun recordAlbumPlayed(albumId: String) {
+        val playedAt = System.currentTimeMillis()
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    albumPlayHistoryDao.upsert(
+                        AlbumPlayHistoryEntity(
+                            albumId = albumId,
+                            lastPlayedAtMillis = playedAt,
+                        ),
+                    )
+                }
+                _libraryAlbums.value = _libraryAlbums.value.map { album ->
+                    if (album.id == albumId) album.copy(lastPlayedAtMillis = playedAt) else album
+                }
+                _libraryRefreshTrigger.value += 1
+            } catch (_: Exception) {
+                // Listening history must never interrupt playback.
+            }
+        }
+    }
+
+    /** Apple Music reports playback state through its own controller callbacks. */
+    fun updateApplePlaybackState(isPlaying: Boolean) {
+        val state = _playbackState.value
+        if (state.nowPlayingSong?.sourceType != "APPLE_MUSIC" || state.isPlaybackPlaying == isPlaying) {
+            return
+        }
+        val updated = state.copy(isPlaybackPlaying = isPlaying)
+        _playbackState.value = updated
+        persistPlaybackSnapshot(updated)
+    }
 
     fun onSongDownloaded(youtubeSongId: String, controller: MediaController?) {
         viewModelScope.launch {
@@ -957,7 +1046,7 @@ class CalmMusicViewModel(
                 }
 
                 // Read controller state
-                val isPlaying = controller.playWhenReady
+                val isPlaying = controller.isPlaying
                 val position = controller.currentPosition
                 val duration = controller.duration
                 val playbackState = controller.playbackState
@@ -1282,10 +1371,15 @@ class CalmMusicViewModel(
 
     suspend fun refreshLibraryFromDatabase() {
         try {
-            val (allSongs, allAlbums) = withContext(Dispatchers.IO) {
-                val songsFromDb = songDao.getAllSongs()
-                val albumsFromDb = albumDao.getAllAlbums()
-                songsFromDb to albumsFromDb
+            val (allSongs, allAlbums, albumPlayHistory) = withContext(Dispatchers.IO) {
+                Triple(
+                    songDao.getAllSongs(),
+                    albumDao.getAllAlbums(),
+                    albumPlayHistoryDao.getAll(),
+                )
+            }
+            val lastPlayedAtByAlbumId = albumPlayHistory.associate {
+                it.albumId to it.lastPlayedAtMillis
             }
             val allArtistsWithCounts = withContext(Dispatchers.IO) {
                 artistDao.getAllArtistsWithCounts()
@@ -1342,6 +1436,7 @@ class CalmMusicViewModel(
                         artist = primary.artist,
                         sourceType = primary.sourceType,
                         releaseYear = albumIdToYear[primary.id],
+                        lastPlayedAtMillis = lastPlayedAtByAlbumId[primary.id],
                     )
                 }
 
@@ -1398,9 +1493,11 @@ class CalmMusicViewModel(
     override fun onCleared() {
         super.onCleared()
         localPlaybackMonitorJob?.cancel()
+        albumPlayHistoryJob?.cancel()
     }
 
     init {
+        startAlbumPlayHistoryTracking()
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 libraryRepository.ingestAppDownloadsIfMissing()
@@ -1408,6 +1505,10 @@ class CalmMusicViewModel(
 
             val allSongs = withContext(Dispatchers.IO) { songDao.getAllSongs() }
             val allAlbums = withContext(Dispatchers.IO) { albumDao.getAllAlbums() }
+            val albumPlayHistory = withContext(Dispatchers.IO) { albumPlayHistoryDao.getAll() }
+            val lastPlayedAtByAlbumId = albumPlayHistory.associate {
+                it.albumId to it.lastPlayedAtMillis
+            }
             val allArtistsWithCounts = withContext(Dispatchers.IO) { artistDao.getAllArtistsWithCounts() }
             val allPlaylistsWithCounts = withContext(Dispatchers.IO) { playlistDao.getAllPlaylistsWithSongCount() }
 
@@ -1461,6 +1562,7 @@ class CalmMusicViewModel(
                         artist = primary.artist,
                         sourceType = primary.sourceType,
                         releaseYear = albumIdToYear[primary.id],
+                        lastPlayedAtMillis = lastPlayedAtByAlbumId[primary.id],
                     )
                 }
 

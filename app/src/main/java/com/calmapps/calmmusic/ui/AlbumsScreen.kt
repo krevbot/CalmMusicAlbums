@@ -4,6 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +18,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +33,14 @@ import com.mudita.mmd.components.buttons.FloatingActionButtonMMD
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.lazy.LazyColumnMMD
 import com.mudita.mmd.components.text.TextMMD
+import android.text.format.DateUtils
+
+enum class AlbumSortMode(val label: String) {
+    TITLE("Album title"),
+    ARTIST("Artist"),
+    RECENTLY_PLAYED("Recently played"),
+    LEAST_RECENTLY_PLAYED("Least recently played"),
+}
 
 /** UI model for displaying albums in the library. */
 data class AlbumUiModel(
@@ -34,6 +50,8 @@ data class AlbumUiModel(
     val sourceType: String,
     /** Optional release year for display when available. */
     val releaseYear: Int? = null,
+    /** Millisecond timestamp persisted separately from the scanned album row. */
+    val lastPlayedAtMillis: Long? = null,
 )
 
 @Composable
@@ -48,7 +66,30 @@ fun AlbumsScreen(
     onOpenLocalSettingsClick: () -> Unit,
     onAlbumClick: (AlbumUiModel) -> Unit = {},
     onShuffleAlbumsClick: () -> Unit = {},
+    onShuffleLeastRecentlyPlayedAlbumsClick: () -> Unit = {},
 ) {
+    var sortModeName by rememberSaveable { mutableStateOf(AlbumSortMode.TITLE.name) }
+    var isSortMenuExpanded by remember { mutableStateOf(false) }
+    val sortMode = AlbumSortMode.values().firstOrNull { it.name == sortModeName }
+        ?: AlbumSortMode.TITLE
+    val sortedAlbums = remember(albums, sortMode) {
+        when (sortMode) {
+            AlbumSortMode.TITLE -> albums.sortedBy { it.title.lowercase() }
+            AlbumSortMode.ARTIST -> albums.sortedWith(
+                compareBy<AlbumUiModel> { it.artist.orEmpty().lowercase() }
+                    .thenBy { it.title.lowercase() },
+            )
+            AlbumSortMode.RECENTLY_PLAYED -> albums.sortedWith(
+                compareByDescending<AlbumUiModel> { it.lastPlayedAtMillis ?: Long.MIN_VALUE }
+                    .thenBy { it.title.lowercase() },
+            )
+            AlbumSortMode.LEAST_RECENTLY_PLAYED -> albums.sortedWith(
+                compareBy<AlbumUiModel> { it.lastPlayedAtMillis ?: Long.MIN_VALUE }
+                    .thenBy { it.title.lowercase() },
+            )
+        }
+    }
+
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -103,10 +144,17 @@ fun AlbumsScreen(
 
             else -> {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    val lastAlbumId = albums.lastOrNull()?.id
-                    LazyColumnMMD(contentPadding = PaddingValues(16.dp)) {
+                    val lastAlbumId = sortedAlbums.lastOrNull()?.id
+                    LazyColumnMMD(
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            top = 64.dp,
+                            end = 16.dp,
+                            bottom = 152.dp,
+                        ),
+                    ) {
                         items(
-                            items = albums,
+                            items = sortedAlbums,
                             key = { it.id },
                         ) { album ->
                             val isLast = album.id == lastAlbumId
@@ -118,16 +166,50 @@ fun AlbumsScreen(
                         }
                     }
 
-                    FloatingActionButtonMMD(
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(start = 8.dp, top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onClick = { isSortMenuExpanded = true }) {
+                            TextMMD(text = "Sort: ${sortMode.label}", fontSize = 16.sp)
+                        }
+                        DropdownMenu(
+                            expanded = isSortMenuExpanded,
+                            onDismissRequest = { isSortMenuExpanded = false },
+                        ) {
+                            AlbumSortMode.values().forEach { option ->
+                                DropdownMenuItem(
+                                    text = { TextMMD(text = option.label, fontSize = 16.sp) },
+                                    onClick = {
+                                        sortModeName = option.name
+                                        isSortMenuExpanded = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    Column(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(16.dp),
-                        onClick = onShuffleAlbumsClick,
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Shuffle,
-                            contentDescription = "Shuffle albums",
-                        )
+                        FloatingActionButtonMMD(onClick = onShuffleAlbumsClick) {
+                            Icon(
+                                imageVector = Icons.Outlined.Shuffle,
+                                contentDescription = "Shuffle albums randomly",
+                            )
+                        }
+                        FloatingActionButtonMMD(onClick = onShuffleLeastRecentlyPlayedAlbumsClick) {
+                            Icon(
+                                imageVector = Icons.Outlined.History,
+                                contentDescription = "Shuffle albums by least recently played",
+                            )
+                        }
                     }
                 }
             }
@@ -176,6 +258,17 @@ fun AlbumItem(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Spacer(modifier = Modifier.height(4.dp))
+                val lastPlayedLabel = album.lastPlayedAtMillis?.let { playedAt ->
+                    "Last played ${DateUtils.getRelativeTimeSpanString(playedAt)}"
+                } ?: "Never played"
+                TextMMD(
+                    text = lastPlayedLabel,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
 
