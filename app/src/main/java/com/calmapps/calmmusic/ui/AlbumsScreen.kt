@@ -3,6 +3,7 @@ package com.calmapps.calmmusic.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
+import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -10,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -206,7 +208,7 @@ fun AlbumsScreen(
                         }
                         FloatingActionButtonMMD(onClick = onShuffleLeastRecentlyPlayedAlbumsClick) {
                             Icon(
-                                imageVector = Icons.Outlined.History,
+                                imageVector = Icons.Outlined.AccessTime,
                                 contentDescription = "Shuffle albums by least recently played",
                             )
                         }
