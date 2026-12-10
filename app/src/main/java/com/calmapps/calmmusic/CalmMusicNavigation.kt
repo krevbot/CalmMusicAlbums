@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Radio // Add this import
@@ -30,12 +31,12 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
     object Radio : Screen("radio", "Radio", Icons.Outlined.Radio) // Add this line
     object Downloads : Screen("downloads", "Downloads", Icons.Outlined.Download)
     object Settings : Screen("settings", "Settings", Icons.Outlined.Settings)
+    object About : Screen("about", "About", Icons.Outlined.Info)
 }
 
 val navItems = listOf(
-    Screen.Playlists,
+    Screen.Genres,
     Screen.Artists,
-    Screen.Songs,
     Screen.Albums,
-    Screen.More,
+    Screen.Songs,
 )
