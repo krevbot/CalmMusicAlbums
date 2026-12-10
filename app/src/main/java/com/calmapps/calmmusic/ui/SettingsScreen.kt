@@ -103,7 +103,8 @@ fun SettingsScreen(
                     text = {
                         TextMMD(
                             text = title,
-                            fontSize = 16.sp,
+                            // Keep all four settings tabs on a single line on the Kompakt.
+                            fontSize = 14.sp,
                             fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
                         )
                     },
