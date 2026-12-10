@@ -53,18 +53,11 @@ fun TrackLoveButton(
         enabled = !isLoading,
         modifier = modifier,
     ) {
-        if (isLoading) {
-            CircularProgressIndicatorMMD(
-                modifier = Modifier.size(22.dp),
-                color = MaterialTheme.colorScheme.primary,
-            )
-        } else {
-            Icon(
-                imageVector = if (isLoved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                contentDescription = if (isLoved) "Unlove on Last.fm" else "Love on Last.fm",
-                tint = Color.Black,
-                modifier = Modifier.size(30.dp),
-            )
-        }
+        Icon(
+            imageVector = if (isLoved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            contentDescription = if (isLoved) "Unlove on Last.fm" else "Love on Last.fm",
+            tint = Color.Black,
+            modifier = Modifier.size(30.dp),
+        )
     }
 }
