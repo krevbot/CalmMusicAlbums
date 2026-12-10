@@ -29,6 +29,7 @@ import com.calmapps.calmmusic.data.NowPlayingRepeatModeKeys
 import com.calmapps.calmmusic.data.SongEntity
 import com.calmapps.calmmusic.playback.LOCAL_PLAYBACK_WINDOW_SIZE
 import com.calmapps.calmmusic.playback.PlaybackCoordinator
+import com.calmapps.calmmusic.playback.PlaybackStatePolicy
 import com.calmapps.calmmusic.playback.localPlaybackWindowEndIndex
 import com.calmapps.calmmusic.ui.AlbumUiModel
 import com.calmapps.calmmusic.ui.albumHistoryKey
@@ -518,45 +519,67 @@ class CalmMusicViewModel(
     fun togglePlayback(localController: MediaController?) {
         val state = _playbackState.value
         val song = state.nowPlayingSong ?: return
-        val currentlyPlaying = state.isPlaybackPlaying
+        val queue = state.playbackQueue
+        val index = state.playbackQueueIndex
 
-        if (!currentlyPlaying) {
-            val queue = state.playbackQueue
-            val index = state.playbackQueueIndex
-
-            val needsInit = when (song.sourceType) {
-                "APPLE_MUSIC" -> !playbackCoordinator.appleQueueInitialized
-                "LOCAL_FILE", "YOUTUBE", "YOUTUBE_DOWNLOAD" -> !playbackCoordinator.localQueueInitialized
-                else -> false
-            }
-
-            if (needsInit && queue.isNotEmpty() && index != null && index in queue.indices) {
-                startPlaybackFromQueue(
-                    queue = queue,
-                    startIndex = index,
-                    isNewQueue = false,
-                    localController = localController,
-                )
-                return
-            }
-        }
-
-        if (currentlyPlaying) {
-            if (song.sourceType == "APPLE_MUSIC") {
-                app.appleMusicPlayer.pause()
-            } else {
-                localController?.pause()
-            }
-        } else {
-            if (song.sourceType == "APPLE_MUSIC") {
+        if (song.sourceType == "APPLE_MUSIC") {
+            val currentlyPlaying = state.isPlaybackPlaying
+            if (!currentlyPlaying) {
+                val needsInit = !playbackCoordinator.appleQueueInitialized
+                if (needsInit && queue.isNotEmpty() && index != null && index in queue.indices) {
+                    startPlaybackFromQueue(
+                        queue = queue,
+                        startIndex = index,
+                        isNewQueue = false,
+                        localController = localController,
+                    )
+                    return
+                }
                 app.appleMusicPlayer.resume()
             } else {
-                localController?.playWhenReady = true
+                app.appleMusicPlayer.pause()
             }
+
+            val newState = state.copy(isPlaybackPlaying = !currentlyPlaying)
+            _playbackState.value = newState
+            persistPlaybackSnapshot(newState)
+            return
         }
 
-        _playbackState.value = state.copy(isPlaybackPlaying = !currentlyPlaying)
-        persistPlaybackSnapshot()
+        // The MediaController is the source of truth for local/Media3 playback.
+        // Do not optimistically flip ViewModel state here: the controller is remote
+        // to this screen and its state update can arrive just after the command.
+        val controller = localController ?: return
+        val needsInit = PlaybackStatePolicy.needsLocalQueueInitialization(
+            queueInitialized = playbackCoordinator.localQueueInitialized,
+            hasCurrentMediaItem = controller.currentMediaItem != null,
+        )
+
+        if (needsInit && queue.isNotEmpty() && index != null && index in queue.indices) {
+            startPlaybackFromQueue(
+                queue = queue,
+                startIndex = index,
+                isNewQueue = false,
+                localController = controller,
+            )
+            return
+        }
+
+        val playerState = controller.playbackState
+        val controllerWantsPlayback = PlaybackStatePolicy.isPlayCommandActive(
+            playWhenReady = controller.playWhenReady,
+            playbackState = playerState,
+        )
+
+        if (controllerWantsPlayback) {
+            controller.pause()
+        } else {
+            when (playerState) {
+                Player.STATE_ENDED -> controller.seekToDefaultPosition()
+                Player.STATE_IDLE -> controller.prepare()
+            }
+            controller.play()
+        }
     }
 
     private fun SongUiModel.toQueueEntity(): SongEntity =
@@ -1143,10 +1166,9 @@ class CalmMusicViewModel(
                     persistPlaybackSnapshot(newState)
                 }
 
-                val nextDelayMs = when {
-                    (isLocalFile || isYouTube) && isPlaying -> fastIntervalMs
-                    else -> slowIntervalMs
-                }
+                // Keep polling local playback while paused too, so Play/Pause
+                // state changes are reflected promptly without optimistic UI flips.
+                val nextDelayMs = if (isLocalFile || isYouTube) fastIntervalMs else slowIntervalMs
                 delay(nextDelayMs)
             }
         }
