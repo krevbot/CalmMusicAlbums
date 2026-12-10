@@ -32,10 +32,47 @@ jobs:
       - name: Run unit tests and build debug APK
         run: ./gradlew testDebugUnitTest assembleDebug
 
-      - name: Upload debug APK
+      - name: Decode permanent release keystore
+        if: github.event_name == 'push'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/calmmusic-release.jks"
+          test -s "$RUNNER_TEMP/calmmusic-release.jks"
+          chmod 600 "$RUNNER_TEMP/calmmusic-release.jks"
+
+      - name: Build release APK with permanent signing key
+        if: github.event_name == 'push'
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/calmmusic-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Verify permanent signing certificate
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$apksigner"
+          actual="$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          expected="6d40a4497bceb9130d6d9dd423420e59def611897a33dde974d568771049bbd3"
+          echo "Release APK signer SHA-256: $actual"
+          if [ "$actual" != "$expected" ]; then
+            echo "Signing certificate does not match the verified CalmMusic key."
+            exit 1
+          fi
+
+      - name: Upload signed release APK
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: calmmusic-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: calmmusic-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
