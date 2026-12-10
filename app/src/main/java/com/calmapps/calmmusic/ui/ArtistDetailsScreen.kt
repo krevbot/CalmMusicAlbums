@@ -49,7 +49,7 @@ fun ArtistDetailsScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    val tabOptions = listOf("Songs", "Albums")
+    val tabOptions = listOf("Albums", "Songs")
 
     val playbackState by viewModel.playbackState.collectAsState()
     val currentSongId = playbackState.currentSongId
@@ -65,8 +65,15 @@ fun ArtistDetailsScreen(
         errorMessage = null
         try {
             val content = viewModel.getArtistContent(artistId)
-            songs = content.songs
             albums = content.albums
+            val yearByAlbumId = content.albums.associate { it.id to it.releaseYear }
+            songs = content.songs.sortedWith(
+                compareBy<SongUiModel> { song -> yearByAlbumId[song.albumId] ?: Int.MAX_VALUE }
+                    .thenBy { it.album.orEmpty().lowercase() }
+                    .thenBy { it.discNumber ?: 1 }
+                    .thenBy { it.trackNumber ?: Int.MAX_VALUE }
+                    .thenBy { it.title.lowercase() },
+            )
         } catch (e: Exception) {
             errorMessage = e.message ?: "Failed to load artist"
         } finally {
@@ -127,7 +134,7 @@ fun ArtistDetailsScreen(
                     }
 
                     if (selectedTab == 0) {
-                        // Songs tab
+                        // Albums tab
                         LazyColumnMMD(
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.Top,
@@ -156,7 +163,7 @@ fun ArtistDetailsScreen(
                             }
                         }
                     } else {
-                        // Albums tab
+                        // Songs tab
                         LazyColumnMMD(
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.Top,
