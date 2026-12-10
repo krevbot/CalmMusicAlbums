@@ -5,14 +5,10 @@ plugins {
 }
 
 val gitCommit = runCatching {
-    val output = java.io.ByteArrayOutputStream()
-    exec {
+    providers.exec {
         commandLine("git", "rev-parse", "--short=8", "HEAD")
-        standardOutput = output
-        errorOutput = java.io.ByteArrayOutputStream()
-    }
-    output.toString().trim().ifBlank { "unknown" }
-}.getOrDefault("unknown")
+    }.standardOutput.asText.get().trim()
+}.getOrDefault("unknown").ifBlank { "unknown" }
 
 val buildTimestamp = java.time.Instant.now().toString()
 
@@ -26,8 +22,8 @@ android {
         targetSdk = 35
         versionCode = 13
         versionName = "1.2.0-dev.1"
-        buildConfigField("String", "GIT_COMMIT", "\\"$gitCommit\\"")
-        buildConfigField("String", "BUILD_TIMESTAMP", "\\"$buildTimestamp\\"")
+        buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
+        buildConfigField("String", "BUILD_TIMESTAMP", "\"$buildTimestamp\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
