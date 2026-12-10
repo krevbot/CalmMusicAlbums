@@ -112,6 +112,11 @@ class PlaybackService : MediaSessionService() {
 
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 super.onMediaItemTransition(mediaItem, reason)
+                // Capture the outgoing item's final known duration before
+                // onTrackChanged replaces the active track in the scrobbler.
+                if (player.duration > 0L && player.duration != C.TIME_UNSET) {
+                    lastFmScrobbler?.onTrackDurationChanged(player.duration)
+                }
                 val meta = mediaItem?.mediaMetadata
                 lastFmScrobbler?.onTrackChanged(
                     title = meta?.title?.toString(),
@@ -141,7 +146,14 @@ class PlaybackService : MediaSessionService() {
             lastFmProgressJob = serviceScope.launch {
                 while (isActive) {
                     delay(5_000L)
-                    if (player.isPlaying) lastFmScrobbler.onPlaybackTick()
+                    if (player.isPlaying) {
+                        // Duration may be unavailable at STATE_READY; refresh it while playing.
+                        val duration = player.duration
+                        if (duration > 0L && duration != C.TIME_UNSET) {
+                            lastFmScrobbler.onTrackDurationChanged(duration)
+                        }
+                        lastFmScrobbler.onPlaybackTick()
+                    }
                 }
             }
         }
