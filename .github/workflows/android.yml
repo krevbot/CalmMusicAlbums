@@ -1,4 +1,5 @@
 name: CalmMusic Albums Android build
+# Final feature-restoration build: signed upgrade for the existing CalmMusic Albums package.
 
 on:
   workflow_dispatch:
