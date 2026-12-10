@@ -281,6 +281,7 @@ class CalmMusicViewModel(
                     album = entity.album,
                     albumId = entity.albumId,
                     genre = entity.genre,
+                    lyrics = entity.lyrics,
                 )
             }.sortedWith(compareBy({ it.discNumber ?: 1 }, { it.trackNumber ?: 0 }))
         }
