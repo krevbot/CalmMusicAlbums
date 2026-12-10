@@ -1,3 +1,5 @@
+import java.time.Instant
+
 plugins {
     id("com.android.application")
     kotlin("android")
@@ -10,7 +12,7 @@ val gitCommit = runCatching {
     }.standardOutput.asText.get().trim()
 }.getOrDefault("unknown").ifBlank { "unknown" }
 
-val buildTimestamp = java.time.Instant.now().toString()
+val buildTimestamp = Instant.now().toString()
 
 android {
     namespace = "com.calmapps.calmmusic"
