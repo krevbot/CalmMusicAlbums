@@ -31,6 +31,7 @@ data class SongUiModel(
     val albumId: String? = null,
     val genre: String? = null,
     val lyrics: String? = null,
+    val releaseYear: Int? = null,
 )
 
 @Composable
