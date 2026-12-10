@@ -1431,6 +1431,7 @@ class CalmMusicViewModel(
                     album = entity.album,
                     albumId = entity.albumId,
                     genre = entity.genre,
+                    lyrics = entity.lyrics,
                 )
             }
 
@@ -1558,6 +1559,7 @@ class CalmMusicViewModel(
                     album = entity.album,
                     albumId = entity.albumId,
                     genre = entity.genre,
+                    lyrics = entity.lyrics,
                 )
             }
             val albumIdToYear: Map<String, Int?> = allSongs
