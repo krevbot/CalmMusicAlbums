@@ -4,6 +4,18 @@ plugins {
     id("com.google.devtools.ksp") version "1.9.20-1.0.13"
 }
 
+val gitCommit = runCatching {
+    val output = java.io.ByteArrayOutputStream()
+    exec {
+        commandLine("git", "rev-parse", "--short=8", "HEAD")
+        standardOutput = output
+        errorOutput = java.io.ByteArrayOutputStream()
+    }
+    output.toString().trim().ifBlank { "unknown" }
+}.getOrDefault("unknown")
+
+val buildTimestamp = java.time.Instant.now().toString()
+
 android {
     namespace = "com.calmapps.calmmusic"
     compileSdk = 35
@@ -12,8 +24,10 @@ android {
         applicationId = "com.calmapps.calmmusic"
         minSdk = 28
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.1.9"
+        versionCode = 13
+        versionName = "1.2.0-dev.1"
+        buildConfigField("String", "GIT_COMMIT", "\\"$gitCommit\\"")
+        buildConfigField("String", "BUILD_TIMESTAMP", "\\"$buildTimestamp\\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
