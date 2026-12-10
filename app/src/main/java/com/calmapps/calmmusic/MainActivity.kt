@@ -371,7 +371,7 @@ fun CalmMusic(app: CalmMusic) {
     val playbackQueue = playbackState.playbackQueue
     val currentSongId = playbackState.currentSongId
     val nowPlayingSong = playbackState.nowPlayingSong
-    var isPlaybackPlaying = playbackState.isPlaybackPlaying
+    val isPlaybackPlaying = playbackState.isPlaybackPlaying
 
     var showNowPlaying by remember { mutableStateOf(false) }
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
@@ -540,7 +540,6 @@ fun CalmMusic(app: CalmMusic) {
     fun togglePlayback() {
         nowPlayingSong ?: return
         viewModel.togglePlayback(localMediaController)
-        isPlaybackPlaying = !isPlaybackPlaying
     }
 
     fun startPlaybackFromQueue(
