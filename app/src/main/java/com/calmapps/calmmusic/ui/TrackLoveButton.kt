@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.calmapps.calmmusic.CalmMusic
 import com.calmapps.calmmusic.data.lastFmTrackKey
 import com.mudita.mmd.components.progress_indicator.CircularProgressIndicatorMMD
@@ -61,8 +62,8 @@ fun TrackLoveButton(
             Icon(
                 imageVector = if (isLoved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                 contentDescription = if (isLoved) "Unlove on Last.fm" else "Love on Last.fm",
-                tint = if (isLoved) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface,
+                tint = Color.Black,
+                modifier = Modifier.size(30.dp),
             )
         }
     }
