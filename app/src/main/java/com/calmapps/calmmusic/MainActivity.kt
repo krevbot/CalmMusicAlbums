@@ -1634,6 +1634,7 @@ fun CalmMusic(app: CalmMusic) {
                 title = song.title,
                 artist = song.artist.ifBlank { if (song.sourceType == "LOCAL_FILE" || song.sourceType == "YOUTUBE_DOWNLOAD") "Local file" else "" },
                 album = song.album,
+                albumYear = song.releaseYear,
                 isPlaying = playbackState.isPlaybackPlaying,
                 isLoading = playbackState.isBuffering,
                 currentPosition = playbackState.nowPlayingPositionMs.coerceAtMost(displayDuration),
