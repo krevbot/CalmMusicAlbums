@@ -63,6 +63,8 @@ fun CalmMusicTopAppBar(
     onCancelPlaylistDetailsEditClick: () -> Unit,
     onEnterPlaylistsEditClick: () -> Unit,
     onNavigateToSearchClick: () -> Unit,
+    onNavigateToMoreClick: () -> Unit,
+    onNavigateToMoreClick: () -> Unit,
     onPlaylistDetailsMenuToggle: () -> Unit,
     onPlaylistDetailsEditClick: () -> Unit,
     onPlaylistDetailsAddSongsClick: () -> Unit,
@@ -213,6 +215,7 @@ fun CalmMusicTopAppBar(
                 hasNowPlaying = hasNowPlaying,
                 onEnterPlaylistsEditClick = onEnterPlaylistsEditClick,
                 onNavigateToSearchClick = onNavigateToSearchClick,
+                onNavigateToMoreClick = onNavigateToMoreClick,
                 onPlaylistDetailsMenuToggle = onPlaylistDetailsMenuToggle,
                 onPlaylistDetailsEditClick = onPlaylistDetailsEditClick,
                 onPlaylistDetailsAddSongsClick = onPlaylistDetailsAddSongsClick,
@@ -267,6 +270,12 @@ private fun CalmMusicTopAppBarActions(
             Icon(
                 imageVector = Icons.Outlined.Search,
                 contentDescription = "Search",
+            )
+        }
+        IconButton(onClick = onNavigateToMoreClick) {
+            Icon(
+                imageVector = Icons.Outlined.MoreVert,
+                contentDescription = "More",
             )
         }
     }
