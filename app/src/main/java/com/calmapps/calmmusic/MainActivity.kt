@@ -374,6 +374,7 @@ fun CalmMusic(app: CalmMusic) {
     val isPlaybackPlaying = playbackState.isPlaybackPlaying
 
     var showNowPlaying by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
     var songToAddToPlaylist by remember { mutableStateOf<SongUiModel?>(null) }
     var pendingAddToNewPlaylistSong by remember { mutableStateOf<SongUiModel?>(null) }
@@ -1616,11 +1617,19 @@ fun CalmMusic(app: CalmMusic) {
                 false
             }
 
-            BackHandler {
-                showNowPlaying = false
-            }
+            if (showLyrics && !song.lyrics.isNullOrBlank()) {
+                LyricsScreen(
+                    title = song.title,
+                    artist = song.artist,
+                    lyrics = song.lyrics!!,
+                    onBackClick = { showLyrics = false },
+                )
+            } else {
+                BackHandler {
+                    if (showLyrics) showLyrics = false else showNowPlaying = false
+                }
 
-            NowPlayingScreen(
+                NowPlayingScreen(
                 title = song.title,
                 artist = song.artist.ifBlank { if (song.sourceType == "LOCAL_FILE" || song.sourceType == "YOUTUBE_DOWNLOAD") "Local file" else "" },
                 album = song.album,
@@ -1675,6 +1684,8 @@ fun CalmMusic(app: CalmMusic) {
                     showAddToPlaylistDialog = true
                 },
                 onBackClick = { showNowPlaying = false },
+                hasLyrics = !song.lyrics.isNullOrBlank(),
+                onLyricsClick = { showLyrics = true },
                 isVideo = isLocalVideo,
                 player = if (isLocalVideo) localMediaController else null,
                 canDownload = (streamingProvider == StreamingProvider.YOUTUBE && song.sourceType == "YOUTUBE"),
@@ -1732,7 +1743,8 @@ fun CalmMusic(app: CalmMusic) {
                 isInLibrary = isInLibrary,
                 sourceType = song.sourceType,
                 streamResolverLabel = if (song.sourceType == "YOUTUBE") overlayState.streamResolverLabel else null,
-            )
+                )
+            }
         }
 
         if (showAddToPlaylistDialog && songToAddToPlaylist != null) {
