@@ -1,3 +1,5 @@
+import java.time.Instant
+
 plugins {
     id("com.android.application")
     kotlin("android")
@@ -18,6 +20,14 @@ val signingValues = listOf(
 val hasAnySigningValue = signingValues.any { !it.isNullOrBlank() }
 val hasCompleteSigningConfig = signingValues.all { !it.isNullOrBlank() }
 
+val gitCommit = runCatching {
+    providers.exec {
+        commandLine("git", "rev-parse", "--short=8", "HEAD")
+    }.standardOutput.asText.get().trim()
+}.getOrDefault("unknown").ifBlank { "unknown" }
+
+val buildTimestamp = Instant.now().toString()
+
 check(!hasAnySigningValue || hasCompleteSigningConfig) {
     "Persistent APK signing is only partially configured. Check the ANDROID_KEYSTORE_PATH, " +
         "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD environment variables."
@@ -31,8 +41,10 @@ android {
         applicationId = "com.krevbot.calmmusicalbums"
         minSdk = 28
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.2.0-albums.1"
+        versionCode = 13
+        versionName = "1.2.0-albums.2"
+        buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
+        buildConfigField("String", "BUILD_TIMESTAMP", "\"$buildTimestamp\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -60,6 +72,9 @@ android {
 
         release {
             isMinifyEnabled = false
+            if (hasCompleteSigningConfig) {
+                signingConfig = signingConfigs.getByName("persistentDebug")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
