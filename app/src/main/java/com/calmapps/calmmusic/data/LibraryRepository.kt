@@ -91,32 +91,6 @@ class LibraryRepository(
                         val normalizedLocalEntities = scannedAudio.map { it.song }
 
                         withContext(Dispatchers.IO) {
-                            val artistEntities = mutableListOf<ArtistEntity>()
-
-                            fun String.normalize() = trim().replace(Regex("\\s+"), " ").lowercase()
-
-                            normalizedLocalEntities.forEach { entity ->
-                                val id = entity.artistId ?: return@forEach
-                                val name = entity.artist.takeIf { it.isNotBlank() } ?: id.removePrefix("LOCAL_FILE:")
-                                artistEntities.add(ArtistEntity(id, name, entity.sourceType))
-                            }
-
-                            scannedAudio.forEach { wrapper ->
-                                val entity = wrapper.song
-                                val explicit = wrapper.albumArtist
-
-                                // If explicit is missing (unchanged file), check our preserved map
-                                val effectiveAlbumArtist = explicit?.takeIf { it.isNotBlank() }
-                                    ?: entity.albumId?.let { existingAlbumsMap[it]?.artist }
-
-                                if (!effectiveAlbumArtist.isNullOrBlank()) {
-                                    val id = "LOCAL_FILE:" + effectiveAlbumArtist.normalize()
-                                    artistEntities.add(ArtistEntity(id, effectiveAlbumArtist, wrapper.song.sourceType))
-                                }
-                            }
-
-                            val uniqueArtists = artistEntities.distinctBy { it.id }
-
                             onIngestProgress(0.1f)
 
                             val albumEntities: List<AlbumEntity> = scannedAudio
@@ -128,8 +102,11 @@ class LibraryRepository(
                                     val artistName = wrapper.albumArtist?.takeIf { it.isNotBlank() }
                                         ?: existingAlbumsMap[id]?.artist
                                         ?: entity.artist
+                                    val normalizedArtistName = artistName.trim()
+                                        .replace(Regex("\\s+"), " ")
+                                        .lowercase()
 
-                                    val albumArtistId = "LOCAL_FILE:" + artistName.normalize()
+                                    val albumArtistId = "LOCAL_FILE:$normalizedArtistName"
 
                                     id to AlbumEntity(
                                         id = id,
@@ -141,6 +118,19 @@ class LibraryRepository(
                                 }
                                 .distinctBy { it.first }
                                 .map { it.second }
+
+                            // Album-backed music is indexed by ALBUMARTIST (stored on AlbumEntity),
+                            // not by each track's ARTIST credit. Keep unalbumed tracks discoverable.
+                            val unalbumedTracks = scannedAudio
+                                .filter { it.song.albumId == null }
+                                .map { audio ->
+                                    LooseLocalArtist(
+                                        albumArtist = audio.albumArtist,
+                                        trackArtist = audio.song.artist,
+                                        sourceType = audio.song.sourceType,
+                                    )
+                                }
+                            val uniqueArtists = buildLocalArtistEntities(albumEntities, unalbumedTracks)
 
                             onIngestProgress(0.2f)
 
