@@ -924,11 +924,15 @@ class CalmMusicViewModel(
                     continue
                 }
 
-                // Read controller state
-                val isPlaying = controller.playWhenReady
+                // Use the same active-playback definition as the Play/Pause command.
+                // playWhenReady alone can remain true after the player becomes IDLE/ENDED.
+                val playbackState = controller.playbackState
+                val isPlaying = PlaybackStatePolicy.isPlayCommandActive(
+                    playWhenReady = controller.playWhenReady,
+                    playbackState = playbackState,
+                )
                 val position = controller.currentPosition
                 val duration = controller.duration
-                val playbackState = controller.playbackState
                 val isBufferingNow = !isLocalFile && playbackState == Player.STATE_BUFFERING
 
                 var newState = state.copy(
