@@ -139,6 +139,33 @@ fun ArtistDetailsScreen(
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.Top,
                         ) {
+                            if (albums.isNotEmpty()) {
+                                items(albums) { album ->
+                                    AlbumItem(
+                                        album = album,
+                                        onClick = { onAlbumClick(album) },
+                                        showDivider = album != albums.lastOrNull(),
+                                    )
+                                }
+                            } else {
+                                item {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .height(200.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        TextMMD(text = "No albums for this artist")
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // Songs tab
+                        LazyColumnMMD(
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.Top,
+                        ) {
                             if (songs.isNotEmpty()) {
                                 items(songs) { song ->
                                     SongItem(
@@ -158,33 +185,6 @@ fun ArtistDetailsScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         TextMMD(text = "No songs for this artist")
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        // Songs tab
-                        LazyColumnMMD(
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.Top,
-                        ) {
-                            if (albums.isNotEmpty()) {
-                                items(albums) { album ->
-                                    AlbumItem(
-                                        album = album,
-                                        onClick = { onAlbumClick(album) },
-                                        showDivider = album != albums.lastOrNull(),
-                                    )
-                                }
-                            } else {
-                                item {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .height(200.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        TextMMD(text = "No albums for this artist")
                                     }
                                 }
                             }
