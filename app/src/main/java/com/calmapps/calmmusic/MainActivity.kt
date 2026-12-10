@@ -91,6 +91,7 @@ import com.calmapps.calmmusic.ui.findAdjacentAlbumStartIndex
 import com.calmapps.calmmusic.ui.songsForGenre
 import com.calmapps.calmmusic.ui.splitGenreLabels
 import com.calmapps.calmmusic.ui.AlbumsScreen
+import com.calmapps.calmmusic.ui.AboutScreen
 import com.calmapps.calmmusic.ui.ArtistDetailsScreen
 import com.calmapps.calmmusic.ui.ArtistsScreen
 import com.calmapps.calmmusic.ui.DownloadsScreen
@@ -1051,6 +1052,9 @@ fun CalmMusic(app: CalmMusic) {
                         onNavigateToSearchClick = {
                             navController.navigate(Screen.Search.route) { launchSingleTop = true }
                         },
+                        onNavigateToMoreClick = {
+                            navController.navigate(Screen.More.route) { launchSingleTop = true }
+                        },
                         onPlaylistDetailsMenuToggle = {
                             isPlaylistDetailsMenuExpanded = !isPlaylistDetailsMenuExpanded
                         },
@@ -1165,7 +1169,7 @@ fun CalmMusic(app: CalmMusic) {
         ) { paddingValues ->
             NavHost(
                 navController = navController,
-                startDestination = Screen.Songs.route,
+                startDestination = Screen.Genres.route,
                 modifier = Modifier.padding(paddingValues),
             ) {
                 playlistsNavGraph()
@@ -1329,11 +1333,6 @@ fun CalmMusic(app: CalmMusic) {
 
                 composable(Screen.More.route) {
                     MoreScreen(
-                        onNavigateToGenres = {
-                            navController.navigate(Screen.Genres.route) {
-                                launchSingleTop = true
-                            }
-                        },
                         onNavigateToDownloads = {
                             navController.navigate(Screen.Downloads.route) {
                                 launchSingleTop = true
@@ -1350,7 +1349,16 @@ fun CalmMusic(app: CalmMusic) {
                                 launchSingleTop = true
                             }
                         },
+                        onNavigateToAbout = {
+                            navController.navigate(Screen.About.route) {
+                                launchSingleTop = true
+                            }
+                        },
                     )
+                }
+
+                composable(Screen.About.route) {
+                    AboutScreen()
                 }
 
                 composable(Screen.Genres.route) {
@@ -2165,10 +2173,12 @@ fun getAppBarTitle(currentDestination: NavDestination?): String {
         currentDestination?.route == Screen.Artists.route -> "Artists"
         currentDestination?.route == Screen.ArtistDetails.route -> "Artist"
         currentDestination?.route == Screen.Search.route -> "Search"
+        currentDestination?.route == Screen.Genres.route -> "Genres"
         currentDestination?.route == Screen.More.route -> "More"
         currentDestination?.route == Screen.Radio.route -> "Radio"
         currentDestination?.route == Screen.Downloads.route -> "Downloads"
         currentDestination?.route == Screen.Settings.route -> "Settings"
+        currentDestination?.route == Screen.About.route -> "About"
         currentDestination?.route == Screen.PlaylistEdit.route -> "Edit Playlist"
         currentDestination?.route == Screen.PlaylistAddSongs.route -> "Add Songs"
         currentDestination?.route == Screen.PlaylistDetails.route -> "Playlist"
