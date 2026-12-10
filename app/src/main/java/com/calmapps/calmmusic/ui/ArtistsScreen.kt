@@ -132,7 +132,7 @@ fun ArtistItem(
 
         val songLabel = if (artist.songCount == 1) "1 song" else "${artist.songCount} songs"
         val albumLabel = if (artist.albumCount == 1) "1 album" else "${artist.albumCount} albums"
-        val subtitle = "$songLabel • $albumLabel"
+        val subtitle = "$albumLabel • $songLabel"
 
         Spacer(modifier = Modifier.height(4.dp))
         TextMMD(
