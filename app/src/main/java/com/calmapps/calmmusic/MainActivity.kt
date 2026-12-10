@@ -1383,13 +1383,18 @@ fun CalmMusic(app: CalmMusic) {
                         genreSongs.mapNotNull { it.albumId }.toSet()
                     }
                     val genreAlbums = remember(genreAlbumIds, genreSongs, libraryAlbums) {
-                        libraryAlbums.filter { album ->
-                            album.id in genreAlbumIds || genreSongs.any { song ->
-                                song.album.equals(album.title, ignoreCase = true) &&
-                                    (album.artist.isNullOrBlank() ||
-                                        song.artist.equals(album.artist, ignoreCase = true))
+                        libraryAlbums
+                            .filter { album ->
+                                album.id in genreAlbumIds || genreSongs.any { song ->
+                                    song.album.equals(album.title, ignoreCase = true) &&
+                                        (album.artist.isNullOrBlank() ||
+                                            song.artist.equals(album.artist, ignoreCase = true))
+                                }
                             }
-                        }
+                            .sortedWith(
+                                compareBy<AlbumUiModel> { it.releaseYear ?: Int.MAX_VALUE }
+                                    .thenBy { it.title },
+                            )
                     }
 
                     if (genreName == null) {
