@@ -36,6 +36,7 @@ data class SongEntity(
     val localLastModifiedMillis: Long? = null,
     val localFileSizeBytes: Long? = null,
     val genre: String? = null,
+    val lyrics: String? = null,
     @ColumnInfo(defaultValue = "0") val genreMetadataVersion: Int = 0,
 )
 
