@@ -216,14 +216,17 @@ class LastFmScrobbler(
 
         scope.launch {
             trackLoveMutex.withLock {
+                val previousStatuses = _lovedTrackStatuses.value
+                val hadPreviousStatus = key in previousStatuses
+                val wasLoved = previousStatuses[key] == true
+                val shouldLove = if (hadPreviousStatus) !wasLoved else true
+
+                // Update the heart immediately. Last.fm's love/unlove methods are
+                // idempotent, so an unknown first-tap state can safely start with love.
+                checkedTrackLoveKeys += key
+                _lovedTrackStatuses.value = previousStatuses + (key to shouldLove)
                 setTrackLoveLoading(key, true)
                 try {
-                    val wasLoved = if (key in checkedTrackLoveKeys) {
-                        _lovedTrackStatuses.value[key] ?: false
-                    } else {
-                        fetchTrackLovedStatus(validArtist, validTrack)
-                    }
-                    val shouldLove = !wasLoved
                     callApi(
                         method = if (shouldLove) "track.love" else "track.unlove",
                         parameters = mapOf(
@@ -232,16 +235,26 @@ class LastFmScrobbler(
                         ),
                         authenticated = true,
                     )
-                    checkedTrackLoveKeys += key
-                    _lovedTrackStatuses.value = _lovedTrackStatuses.value + (key to shouldLove)
                     _status.value = connectedStatusMessage()
                 } catch (error: LastFmApiException) {
+                    if (hadPreviousStatus) {
+                        _lovedTrackStatuses.value = _lovedTrackStatuses.value + (key to wasLoved)
+                    } else {
+                        _lovedTrackStatuses.value = _lovedTrackStatuses.value - key
+                        checkedTrackLoveKeys.remove(key)
+                    }
                     _status.value = when (error.code) {
                         9 -> "Last.fm session expired. Reconnect your account."
                         11, 16, 29 -> "Last.fm is temporarily unavailable. Try again."
                         else -> "Couldn't update this track's loved status: ${error.message}"
                     }
                 } catch (error: Exception) {
+                    if (hadPreviousStatus) {
+                        _lovedTrackStatuses.value = _lovedTrackStatuses.value + (key to wasLoved)
+                    } else {
+                        _lovedTrackStatuses.value = _lovedTrackStatuses.value - key
+                        checkedTrackLoveKeys.remove(key)
+                    }
                     _status.value = error.message ?: "Couldn't update this track's loved status."
                 } finally {
                     setTrackLoveLoading(key, false)
