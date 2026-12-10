@@ -26,6 +26,7 @@ fun MoreScreen(
     onNavigateToDownloads: () -> Unit,
     onNavigateToRadio: () -> Unit, // Add this parameter
     onNavigateToSettings: () -> Unit,
+    onNavigateToAbout: () -> Unit,
 ) {
     LazyColumnMMD(
         modifier = Modifier.fillMaxSize(),
@@ -46,6 +47,12 @@ fun MoreScreen(
             MoreMenuItem(
                 title = "Settings",
                 onClick = onNavigateToSettings
+            )
+        }
+        item {
+            MoreMenuItem(
+                title = "About",
+                onClick = onNavigateToAbout
             )
         }
     }
