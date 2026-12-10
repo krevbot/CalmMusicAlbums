@@ -5,8 +5,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material3.Icon
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import com.mudita.mmd.components.buttons.FloatingActionButtonMMD
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.lazy.LazyColumnMMD
@@ -177,19 +178,36 @@ fun AlbumsScreen(
                         TextButton(onClick = { isSortMenuExpanded = true }) {
                             TextMMD(text = "Sort: ${sortMode.label}", fontSize = 16.sp)
                         }
-                        DropdownMenu(
-                            expanded = isSortMenuExpanded,
-                            onDismissRequest = { isSortMenuExpanded = false },
-                        ) {
-                            AlbumSortMode.values().forEach { option ->
-                                DropdownMenuItem(
-                                    text = { TextMMD(text = option.label, fontSize = 16.sp) },
-                                    onClick = {
-                                        sortModeName = option.name
-                                        isSortMenuExpanded = false
-                                    },
-                                )
-                            }
+                        if (isSortMenuExpanded) {
+                            AlertDialog(
+                                onDismissRequest = { isSortMenuExpanded = false },
+                                title = {
+                                    Text("Sort albums", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                                },
+                                text = {
+                                    Column {
+                                        AlbumSortMode.values().forEach { option ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().clickable {
+                                                    sortModeName = option.name
+                                                    isSortMenuExpanded = false
+                                                }.padding(vertical = 16.dp, horizontal = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(if (sortMode == option) "●" else "○", fontSize = 18.sp, color = Color.Black)
+                                                Spacer(modifier = Modifier.padding(horizontal = 6.dp))
+                                                Text(option.label, fontSize = 18.sp, color = Color.Black,
+                                                    fontWeight = if (sortMode == option) FontWeight.Bold else FontWeight.Normal)
+                                            }
+                                            HorizontalDividerMMD()
+                                        }
+                                    }
+                                },
+                                confirmButton = {},
+                                containerColor = Color.White,
+                                titleContentColor = Color.Black,
+                                textContentColor = Color.Black,
+                            )
                         }
                     }
 
