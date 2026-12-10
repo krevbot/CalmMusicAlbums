@@ -83,6 +83,8 @@ fun NowPlayingScreen(
     canSkipToNextAlbum: Boolean = false,
     onPreviousAlbumClick: () -> Unit = {},
     onNextAlbumClick: () -> Unit = {},
+    hasLyrics: Boolean = false,
+    onLyricsClick: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -156,6 +158,13 @@ fun NowPlayingScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+
+                if (hasLyrics) {
+                    OutlinedButton(
+                        onClick = onLyricsClick,
+                        modifier = Modifier.align(Alignment.Start),
+                    ) { Text("Lyrics", fontSize = 14.sp) }
                 }
 
                 TrackLoveButton(
