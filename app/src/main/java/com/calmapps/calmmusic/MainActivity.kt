@@ -83,6 +83,7 @@ import com.calmapps.calmmusic.overlay.SystemOverlayService
 import com.calmapps.calmmusic.ui.AlbumDetailsScreen
 import com.calmapps.calmmusic.ui.AlbumUiModel
 import com.calmapps.calmmusic.ui.AlbumsScreen
+import com.calmapps.calmmusic.ui.AboutScreen
 import com.calmapps.calmmusic.ui.ArtistDetailsScreen
 import com.calmapps.calmmusic.ui.ArtistsScreen
 import com.calmapps.calmmusic.ui.DownloadsScreen
@@ -1287,7 +1288,16 @@ fun CalmMusic(app: CalmMusic) {
                                 launchSingleTop = true
                             }
                         },
+                        onNavigateToAbout = {
+                            navController.navigate(Screen.About.route) {
+                                launchSingleTop = true
+                            }
+                        },
                     )
+                }
+
+                composable(Screen.About.route) {
+                    AboutScreen()
                 }
 
                 composable(Screen.Radio.route) {
@@ -1986,6 +1996,7 @@ fun getAppBarTitle(currentDestination: NavDestination?): String {
         currentDestination?.route == Screen.Radio.route -> "Radio"
         currentDestination?.route == Screen.Downloads.route -> "Downloads"
         currentDestination?.route == Screen.Settings.route -> "Settings"
+        currentDestination?.route == Screen.About.route -> "About"
         currentDestination?.route == Screen.PlaylistEdit.route -> "Edit Playlist"
         currentDestination?.route == Screen.PlaylistAddSongs.route -> "Add Songs"
         currentDestination?.route == Screen.PlaylistDetails.route -> "Playlist"
