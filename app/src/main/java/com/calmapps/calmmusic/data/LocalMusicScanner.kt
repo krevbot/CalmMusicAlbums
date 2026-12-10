@@ -3,6 +3,7 @@ package com.calmapps.calmmusic.data
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import org.jaudiotagger.audio.AudioFileIO
@@ -22,7 +23,8 @@ data class ScannedLocalAudio(
 )
 
 object LocalMusicScanner {
-    private const val GENRE_METADATA_VERSION = 3
+    private const val TAG = "LocalMusicScanner"
+    private const val GENRE_METADATA_VERSION = 4
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "mp4", "opus")
 
     /**
@@ -298,11 +300,26 @@ object LocalMusicScanner {
                             meta = meta.copy(genre = tag.getFirst(FieldKey.GENRE).normalizeTagString())
                         }
                         if (meta.lyrics.isNullOrBlank()) {
-                            meta = meta.copy(lyrics = tag.getFirst(FieldKey.LYRICS).normalizeTagString())
+                            // Try the generic mapping first, then common raw Vorbis-comment keys.
+                            val lyrics = sequenceOf(
+                                tag.getFirst(FieldKey.LYRICS),
+                                tag.getFirst("LYRICS"),
+                                tag.getFirst("UNSYNCEDLYRICS"),
+                                tag.getFirst("LYRICSENG"),
+                            ).firstOrNull { !it.isNullOrBlank() }
+                            meta = meta.copy(lyrics = lyrics.normalizeTagString())
                         }
+                        if (uri.toString().contains("Ancient Doors", ignoreCase = true) ||
+                            uri.lastPathSegment?.contains("Ancient Doors", ignoreCase = true) == true
+                        ) {
+                            Log.i(TAG, "Lyrics diagnostic: tagType=${tag.javaClass.simpleName}, " +
+                                "lyricsFound=${!meta.lyrics.isNullOrBlank()}, lyricsLength=${meta.lyrics?.length ?: 0}")
+                        }
+                    } else {
+                        Log.w(TAG, "jaudiotagger returned no tag for ${uri.lastPathSegment}")
                     }
-                } catch (_: Exception) {
-                    // Ignore deep scan failures
+                } catch (e: Exception) {
+                    Log.e(TAG, "jaudiotagger metadata read failed for ${uri.lastPathSegment}", e)
                 } finally {
                     tempFile.delete()
                 }
