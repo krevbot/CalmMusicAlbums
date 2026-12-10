@@ -24,7 +24,7 @@ data class ScannedLocalAudio(
 
 object LocalMusicScanner {
     private const val TAG = "LocalMusicScanner"
-    private const val GENRE_METADATA_VERSION = 4
+    private const val GENRE_METADATA_VERSION = 5
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "mp4", "opus")
 
     /**
@@ -332,7 +332,14 @@ object LocalMusicScanner {
     private fun copyUriToTempFile(context: Context, uri: Uri): File? {
         return try {
             val inputStream = context.contentResolver.openInputStream(uri) ?: return null
-            val tempFile = File.createTempFile("scanner_probe", ".tmp", context.cacheDir)
+            // jaudiotagger uses the file extension to select its audio reader.
+            // Preserve the source extension; a generic .tmp suffix prevents FLAC parsing.
+            val sourceName = Uri.decode(uri.lastPathSegment.orEmpty())
+            val extension = sourceName.substringAfterLast('.', "")
+                .lowercase()
+                .takeIf { it.matches(Regex("[a-z0-9]{2,5}")) }
+                ?: "flac"
+            val tempFile = File.createTempFile("scanner_probe_", ".$extension", context.cacheDir)
             FileOutputStream(tempFile).use { output ->
                 inputStream.copyTo(output)
             }
