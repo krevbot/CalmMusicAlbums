@@ -97,6 +97,7 @@ import com.calmapps.calmmusic.ui.ArtistsScreen
 import com.calmapps.calmmusic.ui.DownloadsScreen
 import com.calmapps.calmmusic.ui.MoreScreen
 import com.calmapps.calmmusic.ui.NowPlayingScreen
+import com.calmapps.calmmusic.ui.LyricsScreen
 import com.calmapps.calmmusic.ui.PermissionsOnboardingScreen
 import com.calmapps.calmmusic.ui.PlaylistAddSongsScreen
 import com.calmapps.calmmusic.ui.PlaylistDetailsScreen
