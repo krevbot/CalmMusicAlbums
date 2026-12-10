@@ -22,7 +22,7 @@ data class ScannedLocalAudio(
 )
 
 object LocalMusicScanner {
-    private const val GENRE_METADATA_VERSION = 1
+    private const val GENRE_METADATA_VERSION = 2
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "mp4", "opus")
 
     /**
@@ -216,6 +216,7 @@ object LocalMusicScanner {
             localLastModifiedMillis = lastModified,
             localFileSizeBytes = fileSize,
             genre = meta.genre ?: existing?.genre,
+            lyrics = meta.lyrics ?: existing?.lyrics,
             genreMetadataVersion = GENRE_METADATA_VERSION,
         )
 
@@ -232,6 +233,7 @@ object LocalMusicScanner {
         val durationMillis: Long?,
         val year: Int?,
         val genre: String?,
+        val lyrics: String?,
     )
 
     private fun extractMetadata(context: Context, uri: Uri): LocalMetadata {
@@ -260,9 +262,10 @@ object LocalMusicScanner {
                 durationMillis = durationStr?.toLongOrNull(),
                 year = yearStr?.take(4)?.trim()?.toIntOrNull(),
                 genre = rawGenre.normalizeTagString(),
+                lyrics = null,
             )
         } catch (_: Exception) {
-            LocalMetadata(null, null, null, null, null, null, null, null, null)
+            LocalMetadata(null, null, null, null, null, null, null, null, null, null)
         } finally {
             try {
                 retriever.release()
@@ -270,7 +273,7 @@ object LocalMusicScanner {
             }
         }
 
-        if (meta.albumArtist.isNullOrBlank() || meta.genre.isNullOrBlank()) {
+        if (meta.albumArtist.isNullOrBlank() || meta.genre.isNullOrBlank() || meta.lyrics.isNullOrBlank()) {
             val tempFile = copyUriToTempFile(context, uri)
             if (tempFile != null) {
                 try {
@@ -293,6 +296,9 @@ object LocalMusicScanner {
                         }
                         if (meta.genre.isNullOrBlank()) {
                             meta = meta.copy(genre = tag.getFirst(FieldKey.GENRE).normalizeTagString())
+                        }
+                        if (meta.lyrics.isNullOrBlank()) {
+                            meta = meta.copy(lyrics = tag.getFirst(FieldKey.LYRICS).normalizeTagString())
                         }
                     }
                 } catch (_: Exception) {
