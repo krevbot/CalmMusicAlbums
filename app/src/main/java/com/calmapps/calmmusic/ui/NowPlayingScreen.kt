@@ -54,6 +54,7 @@ fun NowPlayingScreen(
     title: String,
     artist: String,
     album: String? = null,
+    albumYear: Int? = null,
     isPlaying: Boolean,
     isLoading: Boolean,
     currentPosition: Long,
@@ -152,7 +153,10 @@ fun NowPlayingScreen(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = album!!,
+                        text = buildString {
+                            append(album!!)
+                            albumYear?.takeIf { it > 0 }?.let { append(" ($it)") }
+                        },
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
