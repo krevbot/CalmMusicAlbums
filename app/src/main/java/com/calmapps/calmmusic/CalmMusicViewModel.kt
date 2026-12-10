@@ -25,6 +25,7 @@ import com.calmapps.calmmusic.data.NowPlayingStorage
 import com.calmapps.calmmusic.data.NowPlayingRepeatModeKeys
 import com.calmapps.calmmusic.data.SongEntity
 import com.calmapps.calmmusic.playback.PlaybackCoordinator
+import com.calmapps.calmmusic.playback.PlaybackStatePolicy
 import com.calmapps.calmmusic.ui.AlbumUiModel
 import com.calmapps.calmmusic.ui.ArtistUiModel
 import com.calmapps.calmmusic.ui.PlaylistUiModel
@@ -451,8 +452,10 @@ class CalmMusicViewModel(
         // Do not optimistically flip ViewModel state here: the controller is remote
         // to this screen and its state update can arrive just after the command.
         val controller = localController ?: return
-        val needsInit = !playbackCoordinator.localQueueInitialized ||
-                controller.currentMediaItem == null
+        val needsInit = PlaybackStatePolicy.needsLocalQueueInitialization(
+            queueInitialized = playbackCoordinator.localQueueInitialized,
+            hasCurrentMediaItem = controller.currentMediaItem != null,
+        )
 
         if (needsInit && queue.isNotEmpty() && index != null && index in queue.indices) {
             startPlaybackFromQueue(
@@ -465,9 +468,10 @@ class CalmMusicViewModel(
         }
 
         val playerState = controller.playbackState
-        val controllerWantsPlayback = controller.playWhenReady &&
-                playerState != Player.STATE_ENDED &&
-                playerState != Player.STATE_IDLE
+        val controllerWantsPlayback = PlaybackStatePolicy.isPlayCommandActive(
+            playWhenReady = controller.playWhenReady,
+            playbackState = playerState,
+        )
 
         if (controllerWantsPlayback) {
             controller.pause()
